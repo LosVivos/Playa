@@ -9,8 +9,8 @@ mkdir -p "$out"
 
 read -r lat lon tz < <(python3 -c "import json;c=json.load(open('$here/config.json'))['location'];print(c['lat'],c['lon'],c['timezone'])")
 q="latitude=$lat&longitude=$lon&timezone=${tz/\//%2F}"
-curl -fsS --retry 5 --retry-delay 8 --retry-all-errors "https://api.open-meteo.com/v1/forecast?$q&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m,cloud_cover,precipitation&daily=sunrise,sunset&past_days=3&forecast_days=8&wind_speed_unit=kmh" -o "$out/weather.json"
-curl -fsS --retry 5 --retry-delay 8 --retry-all-errors "https://marine-api.open-meteo.com/v1/marine?$q&hourly=sea_level_height_msl,swell_wave_height,swell_wave_period,swell_wave_direction,wave_height&past_days=1&forecast_days=8&cell_selection=sea" -o "$out/marine.json"
+curl -fsS -m 30 --retry 3 --retry-delay 10 --retry-all-errors "https://api.open-meteo.com/v1/forecast?$q&hourly=wind_speed_10m,wind_direction_10m,wind_gusts_10m,cloud_cover,precipitation&daily=sunrise,sunset&past_days=3&forecast_days=8&wind_speed_unit=kmh" -o "$out/weather.json"
+curl -fsS -m 30 --retry 3 --retry-delay 10 --retry-all-errors "https://marine-api.open-meteo.com/v1/marine?$q&hourly=sea_level_height_msl,swell_wave_height,swell_wave_period,swell_wave_direction,wave_height&past_days=1&forecast_days=8&cell_selection=sea" -o "$out/marine.json"
 
 python3 - "$out" "$tz" <<'EOF'
 import json, sys, datetime, zoneinfo, calendar

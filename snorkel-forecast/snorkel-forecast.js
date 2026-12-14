@@ -295,6 +295,7 @@ function buildDays(cfg, raw, startDay, nDays = 7) {
     swellDir: series(raw.marine.hourly, 'swell_wave_direction'),
     wave: series(raw.marine.hourly, 'wave_height')
   };
+  if (!M.sea.v.some(v => v != null)) throw new Error('no tide data');
   const { highs, lows } = tideTurns(M.sea);
   const daily = raw.weather.daily;
   const sun = Object.fromEntries(daily.time.map((d, i) => [d, { rise: lm(daily.sunrise[i]), set: lm(daily.sunset[i]) }]));
@@ -655,7 +656,7 @@ class SnorkelForecast extends HTMLElement {
     const area = `${line}L${x(pts[pts.length - 1][0]).toFixed(1)},${H - padB}L${x(pts[0][0]).toFixed(1)},${H - padB}Z`;
     const night = `<rect x="0" y="0" width="${Math.max(0, x(day.sun.rise))}" height="${H - padB}" fill="var(--sf-sand3)" opacity=".55"/>
       <rect x="${x(day.sun.set)}" y="0" width="${Math.max(0, W - x(day.sun.set))}" height="${H - padB}" fill="var(--sf-sand3)" opacity=".55"/>`;
-    const win = `<rect x="${x(w.a)}" y="0" width="${x(w.b) - x(w.a)}" height="${H - padB}" fill="var(--sf-gold)" opacity=".35"/>`;
+    const win = `<rect x="${x(w.a)}" y="0" width="${x(w.b) - x(w.a)}" height="${H - padB}" fill="var(--sf-gold)" opacity=".5"/>`;
     const ticks = [6, 9, 12, 15, 18].map(h => {
       const m = day.d0 + h * 60, lbl = fmtTime(m, L).replace(':00', '');
       return `<text x="${x(m)}" y="${H - 6}" text-anchor="middle" font-size="12" fill="var(--sf-soft)">${esc(lbl)}</text>`;
@@ -666,8 +667,8 @@ class SnorkelForecast extends HTMLElement {
         <text x="${hx}" y="${Math.max(13, y(h.h) - 9)}" text-anchor="middle" font-size="12" fill="var(--sf-ink)">${esc(fmtTime(h.t, L))}</text>`;
     }).join('');
     svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-    svg.innerHTML = `${night}${win}
-      <path d="${area}" fill="var(--sf-bay-light)" opacity=".55"/>
+    svg.innerHTML = `${night}
+      <path d="${area}" fill="var(--sf-bay-light)" opacity=".55"/>${win}
       <path d="${line}" fill="none" stroke="var(--sf-bay)" stroke-width="2.5"/>
       <line x1="0" x2="${W}" y1="${H - padB}" y2="${H - padB}" stroke="var(--sf-sand3)"/>
       ${ticks}${highs}`;
