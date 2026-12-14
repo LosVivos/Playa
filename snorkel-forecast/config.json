@@ -20,6 +20,8 @@
   "shoreFacingDeg": 160,
   "swellShelter": 0.5,
   "windowHoursBeforeHigh": 2,
+
+  "turtles": { "show": true, "morningBefore": 10, "minScore": 55 },
   "daylightBufferMin": 20,
 
   "weights": { "swell": 25, "wind": 25, "clarity": 25, "cloud": 15, "tide": 10 },

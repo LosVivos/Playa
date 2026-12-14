@@ -12,6 +12,7 @@ const DEFAULTS = {
   shoreFacingDeg: 160,        // direction the beach faces (toward open water)
   swellShelter: 0.5,          // share of open-ocean swell that reaches the bay
   windowHoursBeforeHigh: 2,
+  turtles: { show: true, morningBefore: 10, minScore: 55 }, // morning windows = best turtle spotting
   daylightBufferMin: 20,      // keep windows this far inside sunrise / sunset
   weights: { swell: 25, wind: 25, clarity: 25, cloud: 15, tide: 10 },
   seasonPenalty: [0, 0, 0, 2, 6, 8, 6, 6, 12, 15, 12, 4], // Jan..Dec, points off water clarity
@@ -60,7 +61,9 @@ const T = {
     },
     credit: 'Forecast data from Open-Meteo. Grades are estimates. Conditions change, so check with the front desk before heading out.',
     updated: t => `Updated ${t}`,
-    sunrise: 'Sunrise', sunset: 'Sunset'
+    sunrise: 'Sunrise', sunset: 'Sunset',
+    turtle: r => `Turtle time${r ? ': ' + r : ''}. Good morning conditions, before the tour boats arrive, are the best chance to see sea turtles.`,
+    turtleShort: 'Morning turtle window'
   },
   es: {
     title: 'Pronóstico de visibilidad para snorkel',
@@ -98,7 +101,9 @@ const T = {
     },
     credit: 'Datos del pronóstico: Open-Meteo. Las calificaciones son estimaciones. Las condiciones cambian; consulte en recepción antes de salir.',
     updated: t => `Actualizado ${t}`,
-    sunrise: 'Amanecer', sunset: 'Atardecer'
+    sunrise: 'Amanecer', sunset: 'Atardecer',
+    turtle: r => `Hora de tortugas${r ? ': ' + r : ''}. Las buenas condiciones de la mañana, antes de que lleguen los botes de tour, son la mejor oportunidad para ver tortugas marinas.`,
+    turtleShort: 'Ventana matutina de tortugas'
   }
 };
 
@@ -367,6 +372,15 @@ async function fetchLive(cfg) {
 
 /* ---------- component ---------- */
 
+const TURTLE = `<svg class="ti" viewBox="0 0 24 24" aria-hidden="true"><g fill="currentColor"><ellipse cx="12" cy="13" rx="5.2" ry="6.2"/><circle cx="12" cy="4.6" r="2.1"/><path d="M7.4 9.2 3 7.4c-.6-.2-1 .5-.6.9l3.6 3.4zM16.6 9.2 21 7.4c.6-.2 1 .5.6.9L18 11.7zM8 17.2l-3 2.6c-.4.4 0 1 .5.9l3.6-1.4zM16 17.2l3 2.6c.4.4 0 1-.5.9l-3.6-1.4zM12 19.2l-.9 2.4h1.8z"/></g><path d="M12 8.6v8.8M8.2 11.4h7.6M8.6 15h6.8" stroke="var(--sf-canopy)" stroke-width=".9" fill="none" opacity=".55"/></svg>`;
+
+function turtleWindow(day, cfg) {
+  const tc = cfg.turtles || {};
+  if (tc.show === false) return null;
+  const cutoff = (tc.morningBefore ?? 10) * 60;
+  return [day.best, day.alt].find(w => w && (w.a - day.d0) < cutoff && w.total >= (tc.minScore ?? 55)) || null;
+}
+
 const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const r1 = x => (Math.round(x * 10) / 10).toFixed(1);
 const tier = s => s >= 75 ? 'good' : s >= 50 ? 'ok' : 'bad';
@@ -405,6 +419,9 @@ h2{margin:0;font:400 clamp(28px,4.2vw,44px)/1.05 var(--sf-display);letter-spacin
 .verdict{font-size:16px;max-width:60ch}
 .verdict b{color:var(--sf-gold);font-weight:500}
 .sub{color:var(--sf-on-dark-soft);font-size:14px;margin-top:6px!important}
+.turtle{display:flex;gap:10px;align-items:flex-start;margin-top:12px!important;padding:10px 12px;border-radius:12px;background:oklch(95% .015 85 / .08);border:1px solid oklch(71% .085 75 / .45);font-size:15px;max-width:62ch}
+.turtle .ti{flex:none;width:26px;height:26px;color:var(--sf-gold)}
+.dw .ti{width:16px;height:16px;color:var(--gA);vertical-align:-3px;margin-left:3px}
 .alert{margin:0;padding:12px clamp(18px,3vw,32px);background:var(--gD);color:#fff;font-weight:500}
 .alert.bloom{background:var(--gF)}
 .days{list-style:none;margin:0;padding:clamp(14px,2.4vw,24px) clamp(14px,2.4vw,24px) 0;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
@@ -583,10 +600,11 @@ class SnorkelForecast extends HTMLElement {
 
     const dayBtns = this.days.map((d, i) => {
       const x = fmtDay(d.d0, L, this.today);
-      return `<li><button data-day="${i}" aria-pressed="${i === this.sel}" aria-label="${esc(`${x.name} ${x.date}: ${d.best.grade}, ${t.grades[d.best.grade]}`)}">
+      const tw = turtleWindow(d, this.cfg);
+      return `<li><button data-day="${i}" aria-pressed="${i === this.sel}" aria-label="${esc(`${x.name} ${x.date}: ${d.best.grade}, ${t.grades[d.best.grade]}${tw ? '. ' + t.turtleShort : ''}`)}">
         <span class="dn">${esc(i < 2 ? x.name : x.short)}</span><span class="dd">${esc(x.date)}</span>
         <span class="badge g-${d.best.grade}">${d.best.grade}</span>
-        <span class="dw">${esc(fmtTime(d.best.a, L))}</span></button></li>`;
+        <span class="dw">${esc(fmtTime(d.best.a, L))}${tw ? TURTLE : ''}</span></button></li>`;
     }).join('');
 
     const facts = FACTORS.map(k => {
@@ -596,6 +614,8 @@ class SnorkelForecast extends HTMLElement {
         <span class="fv">${esc(this.factText(k, w))}</span></li>`;
     }).join('');
 
+    const tw = turtleWindow(day, this.cfg);
+    const turtleHtml = tw ? `<p class="turtle">${TURTLE}<span>${esc(t.turtle(tw === w ? '' : fmtRange(tw.a, tw.b, L)))}</span></p>` : '';
     const altHtml = day.alt ? `<p class="sub">${esc(t.alt)}: ${esc(fmtRange(day.alt.a, day.alt.b, L))} · ${day.alt.grade} (${esc(t.grades[day.alt.grade])})</p>` : '';
     const fetchedTxt = `${fmtDay(Math.floor(this.fetchedAt / 1440) * 1440, L, -1e9).date} ${fmtTime(this.fetchedAt, L)}`;
 
@@ -614,6 +634,7 @@ class SnorkelForecast extends HTMLElement {
             <p class="verdict"><b>${esc(t.grades[w.grade])}.</b> ${esc(this.summary(w))}</p>
             ${passed ? `<p class="sub">${esc(t.passed)}</p>` : ''}
             ${altHtml}
+            ${turtleHtml}
           </div>
         </div>
       </header>

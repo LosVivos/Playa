@@ -74,6 +74,11 @@ Commit the change. The site shows it once it is redeployed. The widget loads
 - `swellShelter`: the share of open-ocean swell that reaches the snorkel spot
   (0–1).
 - `windowHoursBeforeHigh`, `daylightBufferMin`: window timing.
+- `turtles`: when a good window (`minScore`, 55 = grade C or better) starts
+  before `morningBefore` (10 = 10 am), the widget adds a turtle note to the
+  day and a turtle icon to its day card. Mornings, before the tour boats
+  arrive, are the best time to see sea turtles. Set `show` to `false` to turn
+  the note off.
 - `weights`: how much each factor counts.
 - `seasonPenalty`: points taken off water clarity for each month, January to
   December. Runoff is worst from September to November.
