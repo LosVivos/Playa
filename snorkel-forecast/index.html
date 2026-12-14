@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Snorkel visibility forecast</title>
+<meta name="claude:search" content="A seven-day snorkeling visibility forecast for Bahía Ballena that grades each day A to F and gives the best snorkeling window, timed to the two hours before high tide. Combines tide, wind, cloud cover, swell and recent rain into one grade, with a tide chart and a bar for each factor. Has an English and Spanish toggle. Also called a snorkel conditions widget or dive visibility report.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(oklch(94.6% .018 80),oklch(17% .022 210))}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);overflow-x:clip}
+main{max-width:1080px;margin:0 auto;padding:clamp(12px,3vw,40px)}
+</style>
+</head>
+<body>
+<main>
+  <snorkel-forecast></snorkel-forecast>
+</main>
+<script type="module" src="snorkel-forecast.js"></script>
+</body>
+</html>

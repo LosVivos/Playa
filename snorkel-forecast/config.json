@@ -1,0 +1,28 @@
+{
+  "_help": "Staff-editable settings for the snorkel forecast. Change algaeAlert.level to \"none\", \"watch\" or \"bloom\" and commit. See README.md.",
+
+  "algaeAlert": {
+    "level": "none",
+    "note": {
+      "en": "",
+      "es": ""
+    },
+    "updated": "2026-12-14"
+  },
+
+  "location": {
+    "name": "Bahía Ballena",
+    "lat": 9.7449,
+    "lon": -84.9871,
+    "timezone": "America/Costa_Rica"
+  },
+
+  "shoreFacingDeg": 160,
+  "swellShelter": 0.5,
+  "windowHoursBeforeHigh": 2,
+  "daylightBufferMin": 20,
+
+  "weights": { "swell": 25, "wind": 25, "clarity": 25, "cloud": 15, "tide": 10 },
+
+  "seasonPenalty": [0, 0, 0, 2, 6, 8, 6, 6, 12, 15, 12, 4]
+}
