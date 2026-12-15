@@ -195,7 +195,7 @@ export function createTourService({ db, wa, payments, sheets, config, clock = Da
       db.transitionRequest(r.id, [STATUS.AWAITING_PAYMENT], STATUS.ESCALATED, { deadline_at: null }, clock());
       event(r.id, 'payment_link_failed', { error: err.message });
       await alertOwner('paymentLinkFailed', { ref: r.ref, error: err.message });
-      await deliver(fresh, 'guest', () => wa.sendText(fresh.guest_phone, t(fresh.lang, 'handoff')));
+      if (s.handoffReply !== 'silent') await deliver(fresh, 'guest', () => wa.sendText(fresh.guest_phone, t(fresh.lang, 'handoff')));
       await deliver(fresh, `operator ${op.name}`, () =>
         wa.sendText(op.phone, t(op.lang, 'opHold', { ref: r.ref, minutes: Math.round(paymentWindowMs / MIN) })),
       );

@@ -18,7 +18,8 @@ if (!env.dryRun) {
 }
 
 const db = openDb(env.databasePath);
-const wa = createWhatsApp({ ...env.whatsapp, dryRun: env.dryRun, log });
+// Remember the bot's own message ids, so echoes of them aren't mistaken for you replying by hand.
+const wa = createWhatsApp({ ...env.whatsapp, dryRun: env.dryRun, log, onSent: (id) => db.markProcessed(`out:${id}`, Date.now()) });
 const payments = createPayments(env.payments, { publicBaseUrl: env.publicBaseUrl });
 const sheets = createSheetsLog(env.sheets, { log });
 const service = createTourService({ db, wa, payments, sheets, config, log });

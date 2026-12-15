@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import express from 'express';
-import { parseWebhook, verifyWebhookSignature } from './whatsapp.js';
+import { parseWebhook, parseEchoes, verifyWebhookSignature } from './whatsapp.js';
 import { formatMoney, tourName } from './messages.js';
 import { normalizePhone } from './config.js';
 
@@ -11,13 +11,23 @@ h1{font-size:1.5rem}.box{background:#f3f7f8;border-radius:12px;padding:1rem 1.25
 
 /** Routes inbound WhatsApp messages to the operator handler or the guest flow. */
 export function createRouter({ db, config, service, guestFlow, clock = Date.now, log = console }) {
-  return async function handleInbound(msg) {
+  async function handleInbound(msg) {
     if (!msg.id || !db.markProcessed(msg.id, clock())) return 'duplicate';
     const op = config.operatorByPhone(msg.from);
     if (op) return (await service.handleOperatorMessage(op, msg)) ? 'operator' : 'ignored';
     if (msg.from === config.settings.ownerPhone) return 'ignored';
     return (await guestFlow.handle(msg)) ? 'guest' : 'ignored';
+  }
+
+  /** A message you typed in the WhatsApp Business app: the bot steps aside for that guest. */
+  handleInbound.echo = function handleEcho({ id, to }) {
+    if (id && db.wasProcessed(`out:${id}`)) return 'own'; // sent by the bot itself
+    if (id && !db.markProcessed(`echo:${id}`, clock())) return 'duplicate';
+    if (config.operatorByPhone(to) || to === config.settings.ownerPhone) return 'ignored';
+    guestFlow.ownerTookOver(to);
+    return 'paused';
   };
+  return handleInbound;
 }
 
 export function createApp({ env, db, config, service, payments, handleInbound, log = console }) {
@@ -47,6 +57,13 @@ export function createApp({ env, db, config, service, payments, handleInbound, l
         await handleInbound(msg);
       } catch (err) {
         log.error?.(`[webhook] message ${msg.id} from ${msg.from}: ${err.stack ?? err.message}`);
+      }
+    }
+    for (const echo of parseEchoes(body)) {
+      try {
+        handleInbound.echo?.(echo);
+      } catch (err) {
+        log.error?.(`[webhook] echo ${echo.id}: ${err.message}`);
       }
     }
     // Always 200 after a valid signature, so Meta doesn't redeliver the batch in a loop.
@@ -142,6 +159,12 @@ export function createApp({ env, db, config, service, payments, handleInbound, l
     const r = find(req.params.key);
     if (!r) return res.status(404).json({ error: 'not found' });
     res.json(withDetail(await service.cancel(r.id)));
+  });
+  // Hand a chat back to the bot before the pause runs out, or see who's paused.
+  api.get('/guests/paused', (_req, res) => res.json(db.pausedGuests(Date.now())));
+  api.post('/guests/:phone/resume', (req, res) => {
+    const ok = db.resumeGuest(normalizePhone(req.params.phone));
+    return ok ? res.json({ resumed: true }) : res.status(404).json({ error: 'not paused' });
   });
   app.use('/api', api);
 

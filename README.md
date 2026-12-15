@@ -14,9 +14,11 @@ Takes you out of the middle of tour bookings:
 4. When the guest pays, the operator gets the confirmation with the guest's details, the guest
    gets their confirmation, and the booking is logged.
 
-You're only pulled in when something needs you: no one available, a large group, a failed
-payment link, or a guest paying after their hold expired. Messages that aren't about tours are
-left alone for you to answer as usual.
+You're only pulled in when something needs you: a guest asks something the menu can't
+answer or asks for a person, a large group, no one available, a failed payment link, or a
+guest paying after their hold expired. The guest just sees "Let me check on that…" (or
+nothing) and you get an alert with what they wrote; you reply in the same chat and the bot
+steps aside. Messages that aren't about tours are left alone for you to answer as usual.
 
 ```bash
 npm install

@@ -15,6 +15,9 @@ const DEFAULT_SETTINGS = {
   sameDayLeadMinutes: 120,
   manualPaymentInstructions: 'Please contact us on WhatsApp to arrange payment.',
   conversationTimeoutMinutes: 120,
+  handoffPauseHours: 12,
+  handoffReply: 'check',
+  bookedGuestAlertMinutes: 30,
   largeGroupThreshold: 10,
   shareGuestPhoneWithOperator: true,
   notifyOwnerOnBooking: true,
@@ -46,6 +49,9 @@ export function buildBusinessConfig({ settings = {}, tours = [], operators = [] 
   };
   s.ownerPhone = normalizePhone(s.ownerPhone);
   s.currency = s.currency.toLowerCase();
+  if (!['check', 'silent'].includes(s.handoffReply)) {
+    throw new Error(`handoffReply must be "check" or "silent", got "${s.handoffReply}"`);
+  }
   if (!['broadcast', 'sequential'].includes(s.dispatch.mode)) {
     throw new Error(`dispatch.mode must be "broadcast" or "sequential", got "${s.dispatch.mode}"`);
   }

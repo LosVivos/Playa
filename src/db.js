@@ -55,6 +55,13 @@ CREATE TABLE IF NOT EXISTS processed (
   at INTEGER NOT NULL
 );
 
+CREATE TABLE IF NOT EXISTS guests (
+  phone TEXT PRIMARY KEY,
+  paused_until INTEGER,
+  pause_reason TEXT,
+  last_alert_at INTEGER
+);
+
 CREATE TABLE IF NOT EXISTS events (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   request_id TEXT,
@@ -97,6 +104,7 @@ export function openDb(file = ':memory:') {
     markProcessed(id, at) {
       return q('INSERT OR IGNORE INTO processed (id, at) VALUES (?, ?)').run(id, at).changes === 1;
     },
+    wasProcessed: (id) => Boolean(q('SELECT 1 FROM processed WHERE id = ?').get(id)),
     pruneProcessed(before) {
       q('DELETE FROM processed WHERE at < ?').run(before);
     },
@@ -111,6 +119,22 @@ export function openDb(file = ':memory:') {
         .run(phone, name, lang, state, JSON.stringify(data), retries, at);
     },
     clearConversation: (phone) => q('DELETE FROM conversations WHERE phone = ?').run(phone),
+
+    // --- guests handed over to a human ---
+    getGuest: (phone) => q('SELECT * FROM guests WHERE phone = ?').get(phone),
+    pauseGuest(phone, until, reason) {
+      q(`INSERT INTO guests (phone, paused_until, pause_reason) VALUES (?, ?, ?)
+         ON CONFLICT(phone) DO UPDATE SET paused_until = excluded.paused_until, pause_reason = excluded.pause_reason`)
+        .run(phone, until, reason);
+    },
+    resumeGuest: (phone) => q('UPDATE guests SET paused_until = NULL, pause_reason = NULL WHERE phone = ?').run(phone).changes === 1,
+    pausedGuests: (at) => q('SELECT * FROM guests WHERE paused_until > ? ORDER BY paused_until').all(at),
+    /** Records an alert unless one was sent after `since`. Returns true if the caller should alert. */
+    claimAlert(phone, at, since) {
+      q('INSERT OR IGNORE INTO guests (phone) VALUES (?)').run(phone);
+      return q('UPDATE guests SET last_alert_at = ? WHERE phone = ? AND (last_alert_at IS NULL OR last_alert_at <= ?)')
+        .run(at, phone, since).changes === 1;
+    },
 
     // --- requests ---
     insertRequest(r) {
@@ -128,6 +152,10 @@ export function openDb(file = ':memory:') {
         ? q('SELECT * FROM requests WHERE status = ? ORDER BY created_at DESC LIMIT ?').all(status, limit)
         : q('SELECT * FROM requests ORDER BY created_at DESC LIMIT ?').all(limit);
     },
+    /** Requests still in progress, or confirmed for today or later. */
+    openOrUpcomingForGuest: (phone, today) =>
+      q(`SELECT * FROM requests WHERE guest_phone = ? AND (status IN ('searching', 'awaiting_payment', 'escalated', 'needs_attention')
+         OR (status = 'confirmed' AND date >= ?)) ORDER BY date, created_at`).all(phone, today),
     activeRequestsForGuest: (phone) =>
       q(`SELECT * FROM requests WHERE guest_phone = ? AND status IN ('searching', 'awaiting_payment')
          ORDER BY created_at DESC`).all(phone),

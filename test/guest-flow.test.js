@@ -51,7 +51,7 @@ test('going off-script hands over to a human after a couple of tries', async () 
   await h.send(GUEST, { text: 'actually, can I bring my dog to the restaurant?' });
   await h.send(GUEST, { text: 'hello??' });
   await h.send(GUEST, { text: 'hello???' });
-  assert.match(h.textOf(h.drain(GUEST).at(-1)), /someone from our team will reply/);
+  assert.match(h.textOf(h.drain(GUEST).at(-1)), /Let me check on that/);
   assert.equal(h.db.getConversation(GUEST), undefined);
 });
 

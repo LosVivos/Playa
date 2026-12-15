@@ -17,7 +17,7 @@ export class WhatsAppError extends Error {
  * Minimal WhatsApp Cloud API client. In dry-run mode nothing is sent: messages are
  * pushed to `outbox` and logged, which is what the tests and the simulator use.
  */
-export function createWhatsApp({ token, phoneNumberId, apiVersion = 'v23.0', dryRun = false, log = console, fetchImpl = fetch }) {
+export function createWhatsApp({ token, phoneNumberId, apiVersion = 'v23.0', dryRun = false, log = console, fetchImpl = fetch, onSent = () => {} }) {
   const outbox = [];
   let counter = 0;
 
@@ -26,7 +26,9 @@ export function createWhatsApp({ token, phoneNumberId, apiVersion = 'v23.0', dry
     if (dryRun) {
       outbox.push(payload);
       log.info?.(`[wa:dry-run] → ${to} ${describe(payload)}`);
-      return { id: `dry-${++counter}` };
+      const id = `dry-${++counter}`;
+      onSent(id, to);
+      return { id };
     }
     const res = await fetchImpl(`https://graph.facebook.com/${apiVersion}/${phoneNumberId}/messages`, {
       method: 'POST',
@@ -41,7 +43,9 @@ export function createWhatsApp({ token, phoneNumberId, apiVersion = 'v23.0', dry
         details: body?.error?.error_data?.details,
       });
     }
-    return { id: body?.messages?.[0]?.id };
+    const id = body?.messages?.[0]?.id;
+    if (id) onSent(id, to);
+    return { id };
   }
 
   return {
@@ -133,6 +137,22 @@ export function verifyWebhookSignature(rawBody, header, appSecret) {
   const expected = crypto.createHmac('sha256', appSecret).update(rawBody).digest('hex');
   const given = header.slice(7);
   return given.length === expected.length && crypto.timingSafeEqual(Buffer.from(given), Buffer.from(expected));
+}
+
+/**
+ * Messages you sent by hand from the WhatsApp Business app on your phone. With
+ * "coexistence", Meta reports them in the `smb_message_echoes` webhook field.
+ * Returns [{ id, to }].
+ */
+export function parseEchoes(body) {
+  const out = [];
+  for (const entry of body?.entry ?? []) {
+    for (const change of entry.changes ?? []) {
+      if (change.field !== 'smb_message_echoes') continue;
+      for (const m of change.value?.message_echoes ?? []) if (m.to) out.push({ id: m.id, to: m.to });
+    }
+  }
+  return out;
 }
 
 /**

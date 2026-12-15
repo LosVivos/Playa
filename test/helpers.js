@@ -53,7 +53,7 @@ export function harness({ settings = {}, start = Date.parse('2026-12-15T15:00:00
     operators: readExample('operators'),
   });
   const db = openDb(':memory:');
-  const wa = createWhatsApp({ dryRun: true, log: quietLog });
+  const wa = createWhatsApp({ dryRun: true, log: quietLog, onSent: (id) => db.markProcessed(`out:${id}`, now) });
   const payments = fakePayments();
   const rows = [];
   const sheets = { enabled: true, append: async (row) => rows.push(row) };

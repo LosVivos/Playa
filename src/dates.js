@@ -54,7 +54,7 @@ function withYear(m, d, today) {
  * Day/month order is day-first unless that is impossible (12/18 → 18 Dec).
  */
 export function parseDate(input, today) {
-  const s = stripAccents(String(input).toLowerCase()).replace(/[,.]/g, ' ').replace(/\s+/g, ' ').trim();
+  const s = stripAccents(String(input).toLowerCase()).replace(/[,.!?¿¡]/g, ' ').replace(/\s+/g, ' ').trim();
   if (!s) return null;
   if (/^(today|hoy)$/.test(s)) return today;
   if (/^(pasado manana|day after tomorrow)$/.test(s)) return addDays(today, 2);

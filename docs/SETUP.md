@@ -113,6 +113,8 @@ Key choices in `settings.json`:
 | `paymentWindowMinutes` | How long the guest has to pay before the operator is released (15–1440). |
 | `usdRate` | Colones per US dollar, to show tourists an approximate dollar price. |
 | `largeGroupThreshold` | Groups this size or bigger go to you instead of the operators. |
+| `handoffReply` | What the guest sees when a chat is passed to you: `check` ("Let me check on that and get back to you shortly 🙂") or `silent` (nothing). |
+| `handoffPauseHours` | After a handoff, or after you reply by hand, the bot stays out of that chat this long. |
 | `shareGuestPhoneWithOperator` | Include the guest's WhatsApp number in the operator's confirmation. |
 | `triggerKeywords` | Words that start the tour menu. Anything else is left for you to answer. |
 
@@ -138,7 +140,9 @@ The server must be reachable over **HTTPS** at a public URL; set it as `PUBLIC_B
 *developers.facebook.com → your app → WhatsApp → Configuration → Webhook*:
 - Callback URL: `https://YOUR-SERVER/webhooks/whatsapp`
 - Verify token: the same value as `WHATSAPP_VERIFY_TOKEN` in `.env`
-- Subscribe to the **messages** field.
+- Subscribe to the **messages** field, and to **smb_message_echoes** if your number uses
+  coexistence (the WhatsApp Business app on your phone). That lets the bot see when you reply
+  to a guest by hand, so it steps out of that chat instead of talking over you.
 
 ## 7. Test before going live
 
@@ -150,7 +154,36 @@ The server must be reachable over **HTTPS** at a public URL; set it as `PUBLIC_B
 
 ## Day-to-day
 
-You mostly do nothing. You get a WhatsApp alert when:
+### When the bot passes a chat to you
+
+The guest only ever talks to "you": the bot writes in first person and never mentions a team.
+It passes the chat over when the guest:
+- asks a question in the middle of booking ("Can my 6 year old do it?"),
+- doesn't understand the menu after a couple of tries,
+- asks for a person ("can I talk to someone?", "hablar con alguien"),
+- is a large group.
+
+Then:
+1. The guest gets "Let me check on that and get back to you shortly 🙂" (or nothing, with
+   `"handoffReply": "silent"`).
+2. You get an alert on your phone with their name, number and exactly what they wrote, e.g.
+   *Ana (+50688881234) needs you (was booking Surf lesson for Wed 16 Dec). They wrote: "Can my
+   6 year old do the surf lesson?"*
+3. You reply in the **WhatsApp Business app**, in the same chat. To the guest it's one
+   continuous conversation.
+4. The bot stays out of that chat for `handoffPauseHours` (12 by default). It also steps aside
+   automatically whenever you reply to a guest by hand.
+
+Guests with a booking in progress or coming up who write about something else ("can we move
+it to 3pm?", "where do we meet?") don't get a bot reply. You get an alert with the message
+instead, at most once every 30 minutes per guest.
+
+Messages from other guests that aren't about tours ("are you open?") are left for you as
+usual, with no alert. The FAQ bot planned next will answer those.
+
+### Other alerts
+
+You get a WhatsApp alert when:
 - no operator is available (guest was told; you might find something),
 - a large group asks (guest was told you'll reply personally),
 - something failed (a message couldn't be delivered, a payment link couldn't be created),
@@ -171,6 +204,10 @@ curl -H "Authorization: Bearer $ADMIN_API_KEY" https://YOUR-SERVER/api/requests/
 
 # guest paid cash / bank transfer → confirm with operator and guest
 curl -X POST -H "Authorization: Bearer $ADMIN_API_KEY" https://YOUR-SERVER/api/requests/PLV-7K3M/mark-paid
+
+# hand a chat back to the bot before the pause runs out / see paused chats
+curl -X POST -H "Authorization: Bearer $ADMIN_API_KEY" https://YOUR-SERVER/api/guests/50688881234/resume
+curl -H "Authorization: Bearer $ADMIN_API_KEY" https://YOUR-SERVER/api/guests/paused
 
 # cancel (guest and operator are told)
 curl -X POST -H "Authorization: Bearer $ADMIN_API_KEY" https://YOUR-SERVER/api/requests/PLV-7K3M/cancel
