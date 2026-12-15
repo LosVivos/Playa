@@ -7,7 +7,6 @@ const DEFAULT_SETTINGS = {
   currency: 'crc',
   usdRate: null,
   defaultLanguage: 'en',
-  ownerPhone: '',
   ownerName: 'our team',
   dispatch: { mode: 'broadcast', operatorTimeoutMinutes: 20, requestTimeoutMinutes: 45 },
   paymentWindowMinutes: 60,
@@ -22,7 +21,7 @@ const DEFAULT_SETTINGS = {
   shareGuestPhoneWithOperator: true,
   notifyOwnerOnBooking: true,
   triggerKeywords: { en: ['tour', 'tours'], es: ['excursión', 'excursion'] },
-  templates: { availabilityRequest: 'tour_availability_request', ownerAlert: 'owner_alert' },
+  templates: { availabilityRequest: 'tour_availability_request' },
   templateLanguages: { en: 'en', es: 'es' },
 };
 
@@ -47,7 +46,6 @@ export function buildBusinessConfig({ settings = {}, tours = [], operators = [] 
     templates: { ...DEFAULT_SETTINGS.templates, ...(settings.templates ?? {}) },
     templateLanguages: { ...DEFAULT_SETTINGS.templateLanguages, ...(settings.templateLanguages ?? {}) },
   };
-  s.ownerPhone = normalizePhone(s.ownerPhone);
   s.currency = s.currency.toLowerCase();
   if (!['check', 'silent'].includes(s.handoffReply)) {
     throw new Error(`handoffReply must be "check" or "silent", got "${s.handoffReply}"`);
@@ -121,6 +119,16 @@ export function loadEnv(env = process.env) {
       onvoSecretKey: env.ONVO_SECRET_KEY ?? '',
       onvoWebhookSecret: env.ONVO_WEBHOOK_SECRET ?? '',
       onvoPaymentMethods: (env.ONVO_PAYMENT_METHODS ?? 'card,mobile_number').split(',').map((x) => x.trim()).filter(Boolean),
+    },
+    alerts: {
+      to: env.ALERT_EMAIL_TO ?? '',
+      from: env.ALERT_EMAIL_FROM ?? '',
+      smtp: {
+        host: env.SMTP_HOST ?? '',
+        port: Number(env.SMTP_PORT ?? 465),
+        user: env.SMTP_USER ?? '',
+        pass: env.SMTP_PASS ?? '',
+      },
     },
     sheets: {
       sheetId: env.GOOGLE_SHEET_ID ?? '',

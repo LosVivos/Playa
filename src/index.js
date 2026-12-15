@@ -3,6 +3,7 @@ import { openDb } from './db.js';
 import { createWhatsApp } from './whatsapp.js';
 import { createPayments } from './payments/index.js';
 import { createSheetsLog } from './sheets.js';
+import { createAlerts } from './alerts.js';
 import { createTourService } from './tour-service.js';
 import { createGuestFlow } from './guest-flow.js';
 import { createApp, createRouter } from './app.js';
@@ -22,14 +23,17 @@ const db = openDb(env.databasePath);
 const wa = createWhatsApp({ ...env.whatsapp, dryRun: env.dryRun, log, onSent: (id) => db.markProcessed(`out:${id}`, Date.now()) });
 const payments = createPayments(env.payments, { publicBaseUrl: env.publicBaseUrl });
 const sheets = createSheetsLog(env.sheets, { log });
-const service = createTourService({ db, wa, payments, sheets, config, log });
-const guestFlow = createGuestFlow({ db, wa, config, service, log });
+const alerts = createAlerts(env.alerts, { log });
+if (!alerts.enabled) log.warn('Email alerts are OFF (set ALERT_EMAIL_TO and SMTP_*): alerts only go to the server log.');
+const service = createTourService({ db, wa, payments, sheets, alerts, config, log });
+const guestFlow = createGuestFlow({ db, wa, alerts, config, service, log });
 const handleInbound = createRouter({ db, config, service, guestFlow, log });
 const app = createApp({ env, db, config, service, payments, handleInbound, log });
 
 const server = app.listen(env.port, () => {
   log.info(`Tour bot listening on :${env.port} (${config.operators.length} operators, ${config.tours.length} tours, ` +
-    `dispatch=${config.settings.dispatch.mode}, payments=${payments.name}${env.dryRun ? ', DRY RUN' : ''}${sheets.enabled ? ', sheet log on' : ''})`);
+    `dispatch=${config.settings.dispatch.mode}, payments=${payments.name}${alerts.enabled ? `, alerts → ${env.alerts.to}` : ''}` +
+    `${env.dryRun ? ', DRY RUN' : ''}${sheets.enabled ? ', sheet log on' : ''})`);
 });
 
 let ticking = false;

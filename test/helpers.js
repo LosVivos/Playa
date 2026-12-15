@@ -5,12 +5,12 @@ import { createWhatsApp } from '../src/whatsapp.js';
 import { createTourService } from '../src/tour-service.js';
 import { createGuestFlow } from '../src/guest-flow.js';
 import { createRouter } from '../src/app.js';
+import { createAlerts } from '../src/alerts.js';
 
 const readExample = (name) => JSON.parse(fs.readFileSync(new URL(`../config/${name}.example.json`, import.meta.url), 'utf8'));
 export const quietLog = { info() {}, warn() {}, error() {} };
 
 export const GUEST = '50588881234';
-export const OWNER = '15555550100';
 export const OP = { A: '15555550101', B: '15555550102', C: '15555550103', D: '15555550104' };
 
 export function fakePayments() {
@@ -57,8 +57,14 @@ export function harness({ settings = {}, start = Date.parse('2026-12-15T15:00:00
   const payments = fakePayments();
   const rows = [];
   const sheets = { enabled: true, append: async (row) => rows.push(row) };
-  const service = createTourService({ db, wa, payments, sheets, config, clock, log: quietLog });
-  const guestFlow = createGuestFlow({ db, wa, config, service, clock, log: quietLog });
+  // Alerts go through the real alerts module, to an in-memory mail transport.
+  const sentMail = [];
+  const alerts = createAlerts({ to: 'owner@example.com', from: 'bot@example.com', smtp: {} }, {
+    log: quietLog,
+    transport: { sendMail: async (mail) => { sentMail.push(mail); } },
+  });
+  const service = createTourService({ db, wa, payments, sheets, alerts, config, clock, log: quietLog });
+  const guestFlow = createGuestFlow({ db, wa, alerts, config, service, clock, log: quietLog });
   const handleInbound = createRouter({ db, config, service, guestFlow, clock, log: quietLog });
 
   let n = 0;
@@ -66,7 +72,13 @@ export function harness({ settings = {}, start = Date.parse('2026-12-15T15:00:00
     handleInbound({ id: `wamid.${++n}`, from, name, timestamp: now, type: replyId ? 'interactive' : 'text', text, replyId });
 
   return {
-    config, db, wa, payments, rows, service, guestFlow, handleInbound,
+    config, db, wa, payments, rows, service, guestFlow, handleInbound, sentMail,
+    /** Alert emails since the last call, as { subject, body, to }. */
+    drainAlerts() {
+      const out = sentMail.filter((m) => !m._seen);
+      out.forEach((m) => { m._seen = true; });
+      return out.map((m) => ({ subject: m.subject, body: m.text.replace(/\n\n\(Sent automatically by your tour bot\.\)$/, ''), to: m.to }));
+    },
     clock,
     advance: (minutes) => { now += minutes * 60_000; },
     send,

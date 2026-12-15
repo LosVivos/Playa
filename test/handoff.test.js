@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { harness, GUEST, OWNER, OP } from './helpers.js';
+import { harness, GUEST, OP } from './helpers.js';
 import { parseEchoes } from '../src/whatsapp.js';
 
 const lastText = (h, phone) => h.textOf(h.drain(phone).at(-1));
@@ -13,7 +13,7 @@ test('a question in the middle of booking goes straight to the owner', async () 
   await h.send(GUEST, { text: 'Can my 6 year old do the surf lesson?' });
 
   assert.match(lastText(h, GUEST), /Let me check on that/);
-  const alert = lastText(h, OWNER);
+  const alert = h.drainAlerts().at(-1).body;
   assert.match(alert, /^Ana \(\+50588881234\) needs you \(was booking Surf lesson\)\. They wrote: "Can my 6 year old do the surf lesson\?"/);
   assert.match(alert, /bot stays out of that chat for 12h/);
   assert.equal(h.db.getConversation(GUEST), undefined);
@@ -33,7 +33,7 @@ test('short unclear answers get a second chance before handing over', async () =
   await h.send(GUEST, { replyId: 'tour:surf-lesson' });
   await h.send(GUEST, { replyId: 'date:other' });
   await h.send(GUEST, { text: 'hmm' });
-  assert.equal(h.drain(OWNER).length, 0, 'no alert yet');
+  assert.equal(h.drainAlerts().length, 0, 'no alert yet');
   await h.send(GUEST, { text: 'Dec 18?' }); // still understood
   assert.equal(h.db.getConversation(GUEST).state, 'time');
 });
@@ -42,19 +42,19 @@ test('asking for a person hands over at any point', async () => {
   const h = harness();
   await h.send(GUEST, { text: 'Hola, puedo hablar con alguien?' });
   assert.match(lastText(h, GUEST), /Déjame revisar eso/);
-  assert.match(lastText(h, OWNER), /needs you\. They wrote: "Hola, puedo hablar con alguien\?"/);
+  assert.match(h.drainAlerts().at(-1).body, /needs you\. They wrote: "Hola, puedo hablar con alguien\?"/);
 
   const h2 = harness();
   await h2.bookUpToConfirm();
   h2.drain();
   await h2.send(GUEST, { text: 'I would rather talk to someone first' });
-  assert.match(lastText(h2, OWNER), /needs you \(was booking Surf lesson for Wed 16 Dec\)/);
+  assert.match(h2.drainAlerts().at(-1).body, /needs you \(was booking Surf lesson for Wed 16 Dec\)/);
 });
 
 test('large groups also pause the bot for that chat', async () => {
   const h = harness();
   await h.bookUpToConfirm({ tour: 'boat-snorkel', pax: '14' });
-  assert.match(lastText(h, OWNER), /^Large group/);
+  assert.match(h.drainAlerts().at(-1).body, /^Large group/);
   assert.equal(await h.send(GUEST, { text: 'tours?' }), 'ignored');
 });
 
@@ -96,19 +96,19 @@ test('guests with a booking who write about something else: owner alerted, at mo
   h.drain();
 
   assert.equal(await h.send(GUEST, { text: 'Could we move it to 15:00 instead' }), 'ignored');
-  assert.match(lastText(h, OWNER), new RegExp(`^Ana \\(\\+50588881234\\), booking ${r.ref} \\(Surf lesson Wed 16 Dec, confirmed\\), wrote: "Could we move it to 15:00 instead"`));
+  assert.match(h.drainAlerts().at(-1).body, new RegExp(`^Ana \\(\\+50588881234\\), booking ${r.ref} \\(Surf lesson Wed 16 Dec, confirmed\\), wrote: "Could we move it to 15:00 instead"`));
   assert.equal(h.drain(GUEST).length, 0, 'bot does not answer it');
 
   await h.send(GUEST, { text: 'also, where do we meet' });
-  assert.equal(h.drain(OWNER).length, 0, 'throttled');
+  assert.equal(h.drainAlerts().length, 0, 'throttled');
   h.advance(31);
   await h.send(GUEST, { text: 'hello?' });
-  assert.equal(h.drain(OWNER).length, 1);
+  assert.equal(h.drainAlerts().length, 1);
 
   // after the tour date, ordinary messages are not about the booking any more
   h.advance(3 * 24 * 60);
   await h.send(GUEST, { text: 'thanks for everything!' });
-  assert.equal(h.drain(OWNER).length, 0);
+  assert.equal(h.drainAlerts().length, 0);
 });
 
 test('guests without a booking chatting normally: left alone, no alert', async () => {
@@ -123,7 +123,7 @@ test('silent mode: guest gets no reply, owner still gets the alert', async () =>
   h.drain();
   await h.send(GUEST, { text: 'Do you have life jackets for kids?' });
   assert.equal(h.drain(GUEST).length, 0);
-  assert.match(lastText(h, OWNER), /needs you \(was in the tour menu\)\. They wrote: "Do you have life jackets for kids\?"/);
+  assert.match(h.drainAlerts().at(-1).body, /needs you \(was in the tour menu\)\. They wrote: "Do you have life jackets for kids\?"/);
 
   await h.bookUpToConfirm({ tour: 'boat-snorkel', pax: '14' }); // paused: ignored entirely
   assert.equal(h.drain(GUEST).length, 0);

@@ -1,4 +1,4 @@
-import { t, ownerText, formatDate, formatPrice, tourName, tourDescription, weekdayName } from './messages.js';
+import { t, formatDate, formatPrice, tourName, tourDescription, weekdayName } from './messages.js';
 import { todayIn, parseDate, addDays, daysBetween, weekdayKey } from './dates.js';
 import { STATUS } from './tour-service.js';
 
@@ -18,7 +18,7 @@ const norm = (s) => String(s ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toL
  * (handing the chat to you) when the guest goes off-script, so it can share the number
  * with you replying by hand.
  */
-export function createGuestFlow({ db, wa, config, service, clock = Date.now, log = console }) {
+export function createGuestFlow({ db, wa, alerts, config, service, clock = Date.now, log = console }) {
   const s = config.settings;
 
   function detectTrigger(text) {
@@ -42,11 +42,12 @@ export function createGuestFlow({ db, wa, config, service, clock = Date.now, log
     await wa.sendText(phone, t(lang ?? s.defaultLanguage, key, vars)).catch((err) => log.error?.(`[wa] handoff msg failed: ${err.message}`));
   }
 
-  async function alertOwner(text) {
-    log.info?.(`[owner] ${text}`);
-    if (!s.ownerPhone) return;
-    await wa.sendTemplate(s.ownerPhone, s.templates.ownerAlert, s.templateLanguages.en ?? 'en', [text])
-      .catch((err) => log.error?.(`[owner] alert failed: ${err.message}`));
+  async function alertOwner(key, vars) {
+    try {
+      await alerts.send(key, vars);
+    } catch (err) {
+      log.error?.(`[alert] ${key} failed: ${err.message}`);
+    }
   }
 
   /**
@@ -57,7 +58,7 @@ export function createGuestFlow({ db, wa, config, service, clock = Date.now, log
     db.clearConversation(phone);
     db.pauseGuest(phone, clock() + s.handoffPauseHours * 60 * MIN, reason);
     await handoffReply(phone, lang);
-    await alertOwner(ownerText('guestNeedsYou', { guest: name || 'A guest', phone, context, text: clip(text) || '-', hours: s.handoffPauseHours }));
+    await alertOwner('guestNeedsYou', { guest: name || 'A guest', phone, context, text: clip(text, 1000) || '-', hours: s.handoffPauseHours });
   }
 
   function bookingContext(conv) {
@@ -221,11 +222,7 @@ export function createGuestFlow({ db, wa, config, service, clock = Date.now, log
       db.clearConversation(conv.phone);
       db.pauseGuest(conv.phone, clock() + s.handoffPauseHours * 60 * MIN, 'large_group');
       await handoffReply(conv.phone, lang, 'largeGroup', { pax });
-      if (s.ownerPhone) {
-        await wa.sendTemplate(s.ownerPhone, s.templates.ownerAlert, s.templateLanguages.en ?? 'en', [
-          ownerText('largeGroup', { guest: conv.name || 'Guest', phone: conv.phone, tour: tourName(tour, 'en'), date: formatDate(conv.data.date, 'en'), pax }),
-        ]).catch((err) => log.error?.(`[owner] alert failed: ${err.message}`));
-      }
+      await alertOwner('largeGroup', { guest: conv.name || 'Guest', phone: conv.phone, tour: tourName(tour, 'en'), date: formatDate(conv.data.date, 'en'), pax });
       return;
     }
     return goto(conv, 'confirm', { pax });
@@ -288,7 +285,7 @@ export function createGuestFlow({ db, wa, config, service, clock = Date.now, log
           const [booking] = db.openOrUpcomingForGuest(phone, todayIn(s.timezone, clock()));
           if (booking && text.trim() && db.claimAlert(phone, clock(), clock() - s.bookedGuestAlertMinutes * MIN)) {
             const v = service.describe(booking, 'en');
-            await alertOwner(ownerText('bookedGuestWrote', { ...v, guest: msg.name || v.guest, status: booking.status.replace(/_/g, ' '), text: clip(text) }));
+            await alertOwner('bookedGuestWrote', { ...v, guest: msg.name || v.guest, status: booking.status.replace(/_/g, ' '), text: clip(text, 1000) });
           }
           return false;
         }

@@ -24,11 +24,11 @@ websites; steps 4–6 need someone comfortable with a server (or ask Claude to d
 Write down: **access token**, **phone number ID** (on the API Setup page), **app secret**
 (*App settings → Basic*).
 
-## 2. Submit the two message templates
+## 2. Submit the message template
 
 WhatsApp only lets a business start a chat with a pre-approved template. In
-*WhatsApp Manager → Message templates → Create template*, create these. Category:
-**Utility**. Names must match exactly.
+*WhatsApp Manager → Message templates → Create template*, create this one. Category:
+**Utility**. The name must match exactly.
 
 ### `tour_availability_request`: sent to operators
 
@@ -43,17 +43,9 @@ Create it in **Spanish (es)** and, if any operator prefers English, in **English
 The buttons **must be in this order**: first = yes, second = no.
 Sample values for review: `Carlos`, `PLV-7K3M`, `Clase de surf`, `jue 18 dic`, `09:00`, `2`.
 
-### `owner_alert`: sent to you
-
-English (en). Body:
-
-```
-Tour bot update: {{1}} (sent automatically by your booking assistant)
-```
-
-Sample value: `Booked: Surf lesson Thu 18 Dec at 09:00, 2 pax, Ana. Operator B. Paid $120. Ref PLV-7K3M.`
-
 Approval usually takes minutes to a few hours.
+
+(Alerts to you go by email, not WhatsApp, so there is no template for them. See step 3b.)
 
 ## 3. Payments: ONVO Pay (card + SINPE Móvil)
 
@@ -86,6 +78,26 @@ Notes:
 mark it paid (see "Day-to-day" below). `PAYMENT_PROVIDER=manual` switches the whole bot to
 "pay us directly" instructions (`manualPaymentInstructions`) if you ever need it.
 
+## 3b. Email alerts
+
+Alerts to you ("Ana needs you", "Booked: Surf lesson…", "Action needed…") arrive by email.
+Nothing is ever sent to your personal WhatsApp.
+
+In `.env`:
+- `ALERT_EMAIL_TO`: where alerts go (several addresses: separate with commas).
+- `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`: the account the bot sends from.
+  - **Gmail / Google Workspace:** `smtp.gmail.com`, port `465`, your address as `SMTP_USER`, and
+    an **App Password** as `SMTP_PASS`: *Google Account → Security → 2-Step Verification
+    (must be on) → App passwords*. Never use your normal password.
+  - Any other provider: use its SMTP settings.
+- Optional `ALERT_EMAIL_FROM`, e.g. `Tour bot <bookings@yourdomain.com>`.
+
+Tip: in your mail app, turn on notifications for this sender (or a "Tour bot" label/filter)
+so alerts reach your phone right away.
+
+If email isn't set up, alerts only go to the server log, and the server warns about it at
+startup.
+
 ## 4. Fill in your config
 
 ```bash
@@ -95,13 +107,12 @@ cp config/operators.example.json config/operators.json
 cp .env.example .env
 ```
 
-- `settings.json`: timezone (`America/Costa_Rica`), `usdRate`, your own number as
-  `ownerPhone` (with country code, digits only, e.g. `50688887777`), timeouts.
+- `settings.json`: timezone (`America/Costa_Rica`), `usdRate`, timeouts.
 - `tours.json`: up to 10 tours: guest price and what each operator gets **in colones**,
   departure times, group size limits, optional days of the week.
 - `operators.json`: your 4 operators: WhatsApp number, language, which tours they do,
   priority (used in `sequential` mode), and optional per-operator prices.
-- `.env`: the secrets from steps 1 and 3 (WhatsApp and ONVO).
+- `.env`: the secrets from steps 1, 3 and 3b (WhatsApp, ONVO, email).
 
 Key choices in `settings.json`:
 
@@ -166,8 +177,8 @@ It passes the chat over when the guest:
 Then:
 1. The guest gets "Let me check on that and get back to you shortly 🙂" (or nothing, with
    `"handoffReply": "silent"`).
-2. You get an alert on your phone with their name, number and exactly what they wrote, e.g.
-   *Ana (+50688881234) needs you (was booking Surf lesson for Wed 16 Dec). They wrote: "Can my
+2. You get an email alert with their name, number and exactly what they wrote, e.g.
+   subject *🙋 Ana needs you*, body *Ana (+50688881234) needs you (was booking Surf lesson for Wed 16 Dec). They wrote: "Can my
    6 year old do the surf lesson?"*
 3. You reply in the **WhatsApp Business app**, in the same chat. To the guest it's one
    continuous conversation.
@@ -175,7 +186,7 @@ Then:
    automatically whenever you reply to a guest by hand.
 
 Guests with a booking in progress or coming up who write about something else ("can we move
-it to 3pm?", "where do we meet?") don't get a bot reply. You get an alert with the message
+it to 3pm?", "where do we meet?") don't get a bot reply. You get an email with the message
 instead, at most once every 30 minutes per guest.
 
 Messages from other guests that aren't about tours ("are you open?") are left for you as
@@ -183,7 +194,7 @@ usual, with no alert. The FAQ bot planned next will answer those.
 
 ### Other alerts
 
-You get a WhatsApp alert when:
+You also get an email when:
 - no operator is available (guest was told; you might find something),
 - a large group asks (guest was told you'll reply personally),
 - something failed (a message couldn't be delivered, a payment link couldn't be created),

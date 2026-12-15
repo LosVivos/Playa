@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { harness, GUEST, OWNER, OP } from './helpers.js';
+import { harness, GUEST, OP } from './helpers.js';
 
 const templatesTo = (h, phone) => h.drain(phone).filter((m) => m.type === 'template');
 
@@ -51,7 +51,7 @@ test('happy path (broadcast): first yes wins, payment confirms everyone', async 
   assert.match(opMsg, /WhatsApp del cliente: \+50588881234/);
   assert.match(opMsg, /Tu tarifa: ₡45,000$/);
   assert.match(h.textOf(h.drain(GUEST)[0]), /You're booked! ✅[\s\S]*Guide: Operator B/);
-  assert.match(h.textOf(h.drain(OWNER)[0]), /^Booked: Surf lesson/);
+  assert.match(h.drainAlerts()[0].body, /^Booked: Surf lesson/);
 
   assert.equal(h.db.getRequest(r.id).status, 'confirmed');
   assert.equal(h.rows.length, 1);
@@ -101,7 +101,7 @@ test('no availability: everyone declines → guest and owner are told', async ()
     await h.send(p, { replyId: h.payloadsOf(tpl)[1] });
   }
   assert.match(h.textOf(h.drain(GUEST)[0]), /fully booked for Surf lesson on Wed 16 Dec/);
-  assert.match(h.textOf(h.drain(OWNER)[0]), /^No guide available for Surf lesson/);
+  assert.match(h.drainAlerts()[0].body, /^No guide available for Surf lesson/);
   assert.equal(h.db.listRequests()[0].status, 'no_availability');
   assert.equal(h.rows[0][3], 'no_availability');
 });
@@ -141,7 +141,7 @@ test('unpaid link expires: guest told, operator released', async () => {
   // guest pays at the last second anyway → you get an alert
   await h.service.handlePaid({ requestId: r.id, paymentId: 'cs_1' });
   assert.equal(h.db.getRequest(r.id).status, 'needs_attention');
-  assert.match(h.textOf(h.drain(OWNER)[0]), /ACTION NEEDED: Ana .* paid ₡60,000/);
+  assert.match(h.drainAlerts()[0].body, /ACTION NEEDED: Ana .* paid ₡60,000/);
 });
 
 test('missed payment webhook is caught by the deadline check', async () => {
@@ -164,7 +164,7 @@ test('payment link failure hands the booking to the owner', async () => {
   await h.send(OP.A, { replyId: h.payloadsOf(h.all(OP.A).find((m) => m.type === 'template'))[0] });
   const r = h.db.listRequests()[0];
   assert.equal(r.status, 'escalated');
-  assert.match(h.textOf(h.drain(OWNER)[0]), /could not create a payment link/);
+  assert.match(h.drainAlerts()[0].body, /could not create a payment link/);
   assert.match(h.textOf(h.drain(GUEST)[0]), /Let me check on that/);
   // owner collects payment some other way and marks it paid → normal confirmation
   await h.service.handlePaid({ requestId: r.id, paymentId: 'manual' });
@@ -176,7 +176,7 @@ test('large groups go to the owner instead of the operators', async () => {
   const h = harness();
   await h.bookUpToConfirm({ tour: 'boat-snorkel', time: 'time:09:00', pax: '12' });
   assert.match(h.textOf(h.drain(GUEST).at(-1)), /A group of 12, love it!/);
-  assert.match(h.textOf(h.drain(OWNER)[0]), /^Large group: Ana/);
+  assert.match(h.drainAlerts()[0].body, /^Large group: Ana/);
   assert.equal(h.db.listRequests().length, 0);
   assert.equal(h.drain(OP.A).length, 0);
 });

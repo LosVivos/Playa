@@ -15,7 +15,6 @@ export function createRouter({ db, config, service, guestFlow, clock = Date.now,
     if (!msg.id || !db.markProcessed(msg.id, clock())) return 'duplicate';
     const op = config.operatorByPhone(msg.from);
     if (op) return (await service.handleOperatorMessage(op, msg)) ? 'operator' : 'ignored';
-    if (msg.from === config.settings.ownerPhone) return 'ignored';
     return (await guestFlow.handle(msg)) ? 'guest' : 'ignored';
   }
 
@@ -23,7 +22,7 @@ export function createRouter({ db, config, service, guestFlow, clock = Date.now,
   handleInbound.echo = function handleEcho({ id, to }) {
     if (id && db.wasProcessed(`out:${id}`)) return 'own'; // sent by the bot itself
     if (id && !db.markProcessed(`echo:${id}`, clock())) return 'duplicate';
-    if (config.operatorByPhone(to) || to === config.settings.ownerPhone) return 'ignored';
+    if (config.operatorByPhone(to)) return 'ignored';
     guestFlow.ownerTookOver(to);
     return 'paused';
   };

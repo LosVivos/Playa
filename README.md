@@ -17,7 +17,7 @@ Takes you out of the middle of tour bookings:
 You're only pulled in when something needs you: a guest asks something the menu can't
 answer or asks for a person, a large group, no one available, a failed payment link, or a
 guest paying after their hold expired. The guest just sees "Let me check on that…" (or
-nothing) and you get an alert with what they wrote; you reply in the same chat and the bot
+nothing) and you get an email alert with what they wrote; you reply in the same chat and the bot
 steps aside. Messages that aren't about tours are left alone for you to answer as usual.
 
 ```bash
@@ -27,8 +27,8 @@ npm test
 npm start               # needs config/*.json and .env. See docs/SETUP.md
 ```
 
-**Going live:** follow [docs/SETUP.md](docs/SETUP.md) (WhatsApp Cloud API, the two message
-templates to submit, ONVO Pay, hosting).
+**Going live:** follow [docs/SETUP.md](docs/SETUP.md) (WhatsApp Cloud API, the message
+template to submit, ONVO Pay, email alerts, hosting).
 
 ### Code map
 
@@ -40,6 +40,7 @@ templates to submit, ONVO Pay, hosting).
 | `src/app.js` | Webhooks (WhatsApp, payments), admin API, payment pages |
 | `src/whatsapp.js` | WhatsApp Cloud API client |
 | `src/payments/index.js` | ONVO Pay (card + SINPE Móvil), or "manual" (you mark bookings paid) |
+| `src/alerts.js` | Alerts to you, by email |
 | `src/sheets.js` | Optional Google Sheet booking log |
 | `src/db.js` | SQLite storage |
 | `config/*.example.json` | Settings, tours and operators to copy and fill in |

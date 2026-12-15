@@ -10,6 +10,7 @@ import { createTourService } from '../src/tour-service.js';
 import { createGuestFlow } from '../src/guest-flow.js';
 import { createRouter } from '../src/app.js';
 import { createManualPayments } from '../src/payments/index.js';
+import { createAlerts } from '../src/alerts.js';
 
 const lang = process.argv[2] === 'es' ? 'es' : 'en';
 const read = (n) => JSON.parse(fs.readFileSync(fs.existsSync(`config/${n}.json`) ? `config/${n}.json` : `config/${n}.example.json`, 'utf8'));
@@ -24,12 +25,17 @@ const payments = createManualPayments({ publicBaseUrl: 'https://tours.example.co
 payments.createLink = async ({ request }) => ({ id: `cs_${request.ref}`, url: `https://checkout.onvopay.com/pay/cs_${request.ref}` });
 const sheets = { enabled: true, append: async (row) => sheetRows.push(row) };
 const sheetRows = [];
-const service = createTourService({ db, wa, payments, sheets, config, clock, log: quiet });
-const guestFlow = createGuestFlow({ db, wa, config, service, clock, log: quiet });
+// Alert emails are shown in the transcript, in order, instead of being sent.
+const alerts = createAlerts({ to: 'you@example.com', smtp: {} }, {
+  log: quiet,
+  transport: { sendMail: async (mail) => { wa.outbox.push({ type: 'email', to: mail.to, subject: mail.subject, body: mail.text }); } },
+});
+const service = createTourService({ db, wa, payments, sheets, alerts, config, clock, log: quiet });
+const guestFlow = createGuestFlow({ db, wa, alerts, config, service, clock, log: quiet });
 const handle = createRouter({ db, config, service, guestFlow, clock, log: quiet });
 
 const GUEST = '50588881234';
-const who = (phone) => phone === GUEST ? 'Guest' : phone === config.settings.ownerPhone ? 'YOU (owner alert)' : config.operatorByPhone(phone)?.name ?? phone;
+const who = (phone) => phone === GUEST ? 'Guest' : config.operatorByPhone(phone)?.name ?? phone;
 const c = { dim: '\x1b[2m', bold: '\x1b[1m', cyan: '\x1b[36m', green: '\x1b[32m', yellow: '\x1b[33m', reset: '\x1b[0m' };
 let printed = 0;
 let id = 0;
@@ -37,12 +43,14 @@ let id = 0;
 function flush() {
   for (const m of wa.outbox.slice(printed)) {
     let body;
+    if (m.type === 'email') {
+      console.log(`${c.yellow}📧 Email to you${c.reset}\n   Subject: ${m.subject}\n${m.body.replace(/^/gm, '   ')}\n`);
+      continue;
+    }
     if (m.type === 'text') body = m.text.body;
     else if (m.type === 'template') {
       const p = m.template.components[0].parameters.map((x) => x.text);
-      body = m.template.name === config.settings.templates.ownerAlert
-        ? p[0]
-        : m.template.language.code.startsWith('es')
+      body = m.template.language.code.startsWith('es')
           ? `¡Hola ${p[0]}! Solicitud de reserva ${p[1]}: ${p[2]} el ${p[3]} a las ${p[4]} para ${p[5]} personas. ¿Tienes disponibilidad?\n[ ✅ Sí, disponible ]  [ ❌ No disponible ]`
           : `Hi ${p[0]}! Booking request ${p[1]}: ${p[2]} on ${p[3]} at ${p[4]} for ${p[5]} people. Are you available?\n[ ✅ Yes, available ]  [ ❌ Not available ]`;
       body = `${c.dim}(template: ${m.template.name})${c.reset}\n${body}`;

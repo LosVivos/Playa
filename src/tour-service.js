@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { t, ownerText, formatMoney, formatPrice, formatDate, tourName } from './messages.js';
+import { t, formatMoney, formatPrice, formatDate, tourName } from './messages.js';
 import { SHEET_HEADER } from './sheets.js';
 
 const MIN = 60_000;
@@ -26,7 +26,7 @@ export const STATUS = {
  * payment link, and confirms with everyone once paid. All timing runs off `clock()`
  * and `tick()` so it survives restarts (state lives in the database).
  */
-export function createTourService({ db, wa, payments, sheets, config, clock = Date.now, log = console }) {
+export function createTourService({ db, wa, payments, sheets, alerts, config, clock = Date.now, log = console }) {
   const s = config.settings;
   const paymentWindowMs = Math.min(Math.max(s.paymentWindowMinutes, 15), 24 * 60) * MIN;
   const POLL_EVERY_MS = 2 * MIN;
@@ -70,14 +70,12 @@ export function createTourService({ db, wa, payments, sheets, config, clock = Da
 
   const event = (requestId, type, detail) => db.logEvent(requestId, type, detail, clock());
 
+  /** Email you (see alerts.js). Never throws: an alert must not break a booking. */
   async function alertOwner(key, v) {
-    const text = ownerText(key, v);
-    log.info?.(`[owner] ${text}`);
-    if (!s.ownerPhone) return;
     try {
-      await wa.sendTemplate(s.ownerPhone, s.templates.ownerAlert, s.templateLanguages.en ?? 'en', [text]);
+      await alerts.send(key, v);
     } catch (err) {
-      log.error?.(`[owner] alert failed: ${err.message}`);
+      log.error?.(`[alert] ${key} failed: ${err.message}`);
     }
   }
 

@@ -4,9 +4,7 @@
   "currency": "crc",
   "usdRate": 500,
   "defaultLanguage": "en",
-  "ownerPhone": "15555550100",
   "ownerName": "our team",
-
   "dispatch": {
     "mode": "broadcast",
     "operatorTimeoutMinutes": 20,
@@ -23,15 +21,33 @@
   "shareGuestPhoneWithOperator": true,
   "notifyOwnerOnBooking": true,
   "manualPaymentInstructions": "Please pay at reception, or send us a message on WhatsApp to arrange payment.",
-
   "triggerKeywords": {
-    "en": ["tour", "tours", "excursion", "excursions", "activities", "book a tour", "surf lesson", "fishing"],
-    "es": ["excursión", "excursion", "excursiones", "paseo", "paseos", "actividades", "clase de surf", "pesca"]
+    "en": [
+      "tour",
+      "tours",
+      "excursion",
+      "excursions",
+      "activities",
+      "book a tour",
+      "surf lesson",
+      "fishing"
+    ],
+    "es": [
+      "excursión",
+      "excursion",
+      "excursiones",
+      "paseo",
+      "paseos",
+      "actividades",
+      "clase de surf",
+      "pesca"
+    ]
   },
-
   "templates": {
-    "availabilityRequest": "tour_availability_request",
-    "ownerAlert": "owner_alert"
+    "availabilityRequest": "tour_availability_request"
   },
-  "templateLanguages": { "en": "en", "es": "es" }
+  "templateLanguages": {
+    "en": "en",
+    "es": "es"
+  }
 }

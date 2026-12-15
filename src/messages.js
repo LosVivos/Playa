@@ -99,7 +99,7 @@ const COPY = {
   },
 };
 
-// Owner alerts: English only, one line each (template parameter rules).
+// Alerts emailed to you (English). OWNER is the email body, OWNER_SUBJECTS the subject line.
 const OWNER = {
   noAvailability: 'No guide available for {tour} on {date}{timePart}, {pax} pax. Guest {guest} (+{phone}). Ref {ref}.',
   largeGroup: 'Large group: {guest} (+{phone}) wants {tour} on {date} for {pax} people. Please reply to them.',
@@ -112,6 +112,18 @@ const OWNER = {
   paymentLinkFailed: 'ACTION NEEDED: could not create a payment link for ref {ref}: {error}',
 };
 
+const OWNER_SUBJECTS = {
+  guestNeedsYou: '🙋 {guest} needs you',
+  bookedGuestWrote: '💬 {guest} wrote about booking {ref}',
+  largeGroup: '👥 Large group: {pax} people for {tour}',
+  noAvailability: '⚠️ No guide available: {tour} {date}',
+  noOperators: '⚠️ No operator offers {tour} ({ref})',
+  bookingConfirmed: '✅ Booked: {tour} {date} ({ref})',
+  paidAfterExpiry: '❗ Action needed: late payment for {ref}',
+  deliveryFailed: '❗ Action needed: message not delivered ({ref})',
+  paymentLinkFailed: '❗ Action needed: payment link failed ({ref})',
+};
+
 export const LANGS = Object.keys(COPY);
 
 export function t(lang, key, vars = {}) {
@@ -121,7 +133,12 @@ export function t(lang, key, vars = {}) {
 }
 
 export function ownerText(key, vars = {}) {
+  if (!OWNER[key]) throw new Error(`Unknown alert ${key}`);
   return fill(OWNER[key], vars).replace(/\s*\n\s*/g, ' ');
+}
+
+export function ownerSubject(key, vars = {}) {
+  return fill(OWNER_SUBJECTS[key] ?? key, vars).replace(/\s+/g, ' ');
 }
 
 function fill(template, vars) {
