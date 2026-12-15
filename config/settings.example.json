@@ -13,10 +13,12 @@
   },
   "paymentWindowMinutes": 60,
   "maxDaysAhead": 120,
+  "sameDayLeadMinutes": 120,
   "conversationTimeoutMinutes": 120,
   "largeGroupThreshold": 10,
   "shareGuestPhoneWithOperator": true,
   "notifyOwnerOnBooking": true,
+  "manualPaymentInstructions": "Pay by bank transfer to ACCOUNT DETAILS HERE, or at reception, and send us a photo of the receipt on WhatsApp.",
 
   "triggerKeywords": {
     "en": ["tour", "tours", "excursion", "excursions", "activities", "book a tour", "surf lesson", "fishing"],

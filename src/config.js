@@ -11,6 +11,8 @@ const DEFAULT_SETTINGS = {
   dispatch: { mode: 'broadcast', operatorTimeoutMinutes: 20, requestTimeoutMinutes: 45 },
   paymentWindowMinutes: 60,
   maxDaysAhead: 120,
+  sameDayLeadMinutes: 120,
+  manualPaymentInstructions: 'Please contact us on WhatsApp to arrange payment.',
   conversationTimeoutMinutes: 120,
   largeGroupThreshold: 10,
   shareGuestPhoneWithOperator: true,

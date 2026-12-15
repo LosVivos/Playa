@@ -17,6 +17,7 @@ const COPY = {
     pastDate: 'That date has already passed. Which day would you like?',
     tooFar: 'We can book up to {days} days ahead. Could you pick an earlier date?',
     dayUnavailable: '{tour} doesn\'t run on {weekday}s. Another day?',
+    noSlotsToday: 'There are no more {tour} departures today. Another day?',
     askTime: 'What time works for you?',
     timeMenuButton: 'Pick a time',
     askPax: 'How many people will be joining?',
@@ -63,6 +64,7 @@ const COPY = {
     pastDate: 'Esa fecha ya pasó. ¿Qué día te gustaría?',
     tooFar: 'Reservamos hasta con {days} días de anticipación. ¿Puedes elegir una fecha más cercana?',
     dayUnavailable: '{tour} no sale los {weekday}. ¿Otro día?',
+    noSlotsToday: 'Ya no quedan salidas de {tour} hoy. ¿Otro día?',
     askTime: '¿A qué hora te queda mejor?',
     timeMenuButton: 'Elegir hora',
     askPax: '¿Cuántas personas van?',
@@ -124,8 +126,9 @@ function fill(template, vars) {
   return template.replace(/\{(\w+)\}/g, (m, k) => (vars[k] == null ? m : String(vars[k])));
 }
 
-export function formatMoney(cents, currency, lang = 'en') {
-  return new Intl.NumberFormat(lang === 'es' ? 'es' : 'en-US', {
+// "$90" reads naturally to both English and Spanish speakers in the region, so one format for both.
+export function formatMoney(cents, currency, _lang = 'en') {
+  return new Intl.NumberFormat('en-US', {
     style: 'currency',
     currency: currency.toUpperCase(),
     minimumFractionDigits: cents % 100 === 0 ? 0 : 2,

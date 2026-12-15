@@ -1,0 +1,173 @@
+# Tour bot: setup guide
+
+This takes you from zero to a live bot. Steps 1–3 are done in Meta's and Stripe's
+websites; steps 4–6 need someone comfortable with a server (or ask Claude to do them).
+
+---
+
+## 1. Connect your WhatsApp number to the Cloud API
+
+1. Go to **business.facebook.com** → create (or open) your Meta Business account.
+2. Go to **developers.facebook.com** → *My Apps* → *Create app* → type **Business** →
+   add the **WhatsApp** product.
+3. In *WhatsApp → API Setup*, add your business phone number.
+   - **Keep using the WhatsApp Business app on your phone too:** choose the option to
+     connect an existing WhatsApp Business app number ("coexistence"). You'll scan a QR code
+     from the app. Your chats stay on your phone and you can still reply by hand.
+   - Or use a new number that has never been on WhatsApp.
+4. Verify your business (*Business settings → Security Center*). This lifts the low
+   starting limit on how many people you can message per day.
+5. Create a **permanent access token**: *Business settings → Users → System users* →
+   add a system user (Admin) → *Generate token* for your app with the permissions
+   `whatsapp_business_messaging` and `whatsapp_business_management`.
+
+Write down: **access token**, **phone number ID** (on the API Setup page), **app secret**
+(*App settings → Basic*).
+
+## 2. Submit the two message templates
+
+WhatsApp only lets a business start a chat with a pre-approved template. In
+*WhatsApp Manager → Message templates → Create template*, create these. Category:
+**Utility**. Names must match exactly.
+
+### `tour_availability_request`: sent to operators
+
+Create it in **Spanish (es)** and, if any operator prefers English, in **English (en)**.
+
+| | Spanish (es) | English (en) |
+|---|---|---|
+| Body | `¡Hola {{1}}! Solicitud de reserva {{2}}: {{3}} el {{4}} a las {{5}} para {{6}} personas. ¿Tienes disponibilidad?` | `Hi {{1}}! Booking request {{2}}: {{3}} on {{4}} at {{5}} for {{6}} people. Are you available?` |
+| Button 1 (Quick reply) | `Sí, disponible` | `Yes, available` |
+| Button 2 (Quick reply) | `No disponible` | `Not available` |
+
+The buttons **must be in this order**: first = yes, second = no.
+Sample values for review: `Carlos`, `PLV-7K3M`, `Clase de surf`, `jue 18 dic`, `09:00`, `2`.
+
+### `owner_alert`: sent to you
+
+English (en). Body:
+
+```
+Tour bot update: {{1}} (sent automatically by your booking assistant)
+```
+
+Sample value: `Booked: Surf lesson Thu 18 Dec at 09:00, 2 pax, Ana. Operator B. Paid $120. Ref PLV-7K3M.`
+
+Approval usually takes minutes to a few hours.
+
+## 3. Payments
+
+**Stripe** (if available in your country, see stripe.com/global):
+1. Create an account and finish activation.
+2. *Developers → API keys* → copy the **secret key** (`sk_live_…`).
+3. *Developers → Webhooks → Add endpoint*:
+   URL `https://YOUR-SERVER/webhooks/payments`, events
+   `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.expired`.
+   Copy the **signing secret** (`whsec_…`).
+
+**No Stripe?** Set `PAYMENT_PROVIDER=manual`. Guests get a page with your payment
+instructions (`manualPaymentInstructions` in settings), and you mark a booking paid with one
+command (see "Day-to-day" below). Other processors (PayPal, a local bank gateway) can be
+added in `src/payments/index.js`.
+
+## 4. Fill in your config
+
+```bash
+cp config/settings.example.json config/settings.json
+cp config/tours.example.json config/tours.json
+cp config/operators.example.json config/operators.json
+cp .env.example .env
+```
+
+- `settings.json`: **timezone** (e.g. `America/Managua`, `America/Costa_Rica`, `America/El_Salvador`),
+  currency, your own number as `ownerPhone` (country code, digits only), timeouts.
+- `tours.json`: up to 10 tours: guest price, what each operator gets, departure times,
+  group size limits, optional days of the week.
+- `operators.json`: your 4 operators: WhatsApp number, language, which tours they do,
+  priority (used in `sequential` mode), and optional per-operator prices.
+- `.env`: the secrets from steps 1 and 3.
+
+Key choices in `settings.json`:
+
+| Setting | What it does |
+|---|---|
+| `dispatch.mode` | `broadcast`: ask everyone at once, first yes wins (fastest). `sequential`: ask in priority order, one at a time. |
+| `dispatch.operatorTimeoutMinutes` | Sequential mode: how long each operator gets before the next is asked. |
+| `dispatch.requestTimeoutMinutes` | After this, the guest is told nothing is available and you get an alert. |
+| `paymentWindowMinutes` | How long the guest has to pay before the operator is released (30–1440). |
+| `largeGroupThreshold` | Groups this size or bigger go to you instead of the operators. |
+| `shareGuestPhoneWithOperator` | Include the guest's WhatsApp number in the operator's confirmation. |
+| `triggerKeywords` | Words that start the tour menu. Anything else is left for you to answer. |
+
+All wording is in `src/messages.js`. Edit it so it sounds like you.
+
+## 5. Run it on a server
+
+It needs Node.js 22.13+ and **a disk that persists** (bookings are stored in a SQLite file).
+Good cheap options: a $5–6/month VPS (DigitalOcean, Hetzner, Lightsail), Render or Railway
+with a persistent volume, or Fly.io with a volume.
+
+```bash
+npm ci --omit=dev
+npm start
+```
+
+Or with Docker (see `Dockerfile`): mount a volume at `/app/data`.
+
+The server must be reachable over **HTTPS** at a public URL; set it as `PUBLIC_BASE_URL`.
+
+## 6. Point WhatsApp at the server
+
+*developers.facebook.com → your app → WhatsApp → Configuration → Webhook*:
+- Callback URL: `https://YOUR-SERVER/webhooks/whatsapp`
+- Verify token: the same value as `WHATSAPP_VERIFY_TOKEN` in `.env`
+- Subscribe to the **messages** field.
+
+## 7. Test before going live
+
+1. `npm run simulate` prints a full booking with your real config, without sending anything.
+2. Start with `DRY_RUN=1` for a day: the bot logs what it *would* send.
+3. Then go live with one friendly operator and your own phone as the "guest".
+
+---
+
+## Day-to-day
+
+You mostly do nothing. You get a WhatsApp alert when:
+- no operator is available (guest was told; you might find something),
+- a large group asks (guest was told you'll reply personally),
+- something failed (a message couldn't be delivered, a payment link couldn't be created),
+- a guest paid after their hold expired (refund or re-book them),
+- and, if `notifyOwnerOnBooking` is on, every confirmed booking.
+
+Every finished request is logged to the Google Sheet (if configured) with price, operator
+payout and your margin.
+
+Admin commands (replace the key and server):
+
+```bash
+# list open requests
+curl -H "Authorization: Bearer $ADMIN_API_KEY" https://YOUR-SERVER/api/requests?status=searching
+
+# full history of one booking
+curl -H "Authorization: Bearer $ADMIN_API_KEY" https://YOUR-SERVER/api/requests/PLV-7K3M
+
+# guest paid cash / bank transfer → confirm with operator and guest
+curl -X POST -H "Authorization: Bearer $ADMIN_API_KEY" https://YOUR-SERVER/api/requests/PLV-7K3M/mark-paid
+
+# cancel (guest and operator are told)
+curl -X POST -H "Authorization: Bearer $ADMIN_API_KEY" https://YOUR-SERVER/api/requests/PLV-7K3M/cancel
+
+# start a request yourself for a guest who asked by phone or email
+curl -X POST -H "Authorization: Bearer $ADMIN_API_KEY" -H "Content-Type: application/json" \
+  -d '{"guestPhone":"50588881234","guestName":"Ana","tourId":"surf-lesson","date":"2026-12-18","time":"09:00","pax":2}' \
+  https://YOUR-SERVER/api/requests
+```
+
+## Google Sheet log (optional)
+
+1. In Google Cloud, create a service account and a JSON key; enable the Google Sheets API.
+2. Create a sheet with a tab named `Bookings` and header row:
+   `Ref, Created, Closed, Status, Tour, Date, Time, People, Guest, Guest phone, Operator, Amount, Operator payout, Margin, Currency, Payment ID`
+3. Share the sheet with the service account's email (Editor).
+4. Set `GOOGLE_SHEET_ID` (from the sheet URL) and `GOOGLE_SERVICE_ACCOUNT_JSON` in `.env`.

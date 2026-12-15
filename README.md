@@ -1,2 +1,42 @@
 # Playa
 Development workspace for custom applications and tools for Playa Los Vivos Resort
+
+## Tour bot (WhatsApp)
+
+Takes you out of the middle of tour bookings:
+
+1. A guest messages your WhatsApp about tours → the bot shows the tour menu and asks
+   day, time and number of people (English or Spanish).
+2. The bot asks your operators on WhatsApp with **Yes / No** buttons, all at once or one by
+   one in your order of preference.
+3. The first operator to say yes gets it; the guest gets a payment link.
+4. When the guest pays, the operator gets the confirmation with the guest's details, the guest
+   gets their confirmation, and the booking is logged.
+
+You're only pulled in when something needs you: no one available, a large group, a failed
+payment link, or a guest paying after their hold expired. Messages that aren't about tours are
+left alone for you to answer as usual.
+
+```bash
+npm install
+npm run simulate        # watch a full booking play out (add "es" for Spanish)
+npm test
+npm start               # needs config/*.json and .env. See docs/SETUP.md
+```
+
+**Going live:** follow [docs/SETUP.md](docs/SETUP.md) (WhatsApp Cloud API, the two message
+templates to submit, payments, hosting).
+
+### Code map
+
+| File | What it does |
+|---|---|
+| `src/guest-flow.js` | The guest conversation: tour → day → time → people → confirm |
+| `src/tour-service.js` | Asking operators, first-yes-wins, payment links, confirmations, timeouts |
+| `src/messages.js` | Everything the bot says. Edit it to match your voice |
+| `src/app.js` | Webhooks (WhatsApp, payments), admin API, payment pages |
+| `src/whatsapp.js` | WhatsApp Cloud API client |
+| `src/payments/index.js` | Stripe, or "manual" (you mark bookings paid) |
+| `src/sheets.js` | Optional Google Sheet booking log |
+| `src/db.js` | SQLite storage |
+| `config/*.example.json` | Settings, tours and operators to copy and fill in |

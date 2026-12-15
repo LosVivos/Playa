@@ -1,0 +1,55 @@
+import { loadBusinessConfig, loadEnv } from './config.js';
+import { openDb } from './db.js';
+import { createWhatsApp } from './whatsapp.js';
+import { createPayments } from './payments/index.js';
+import { createSheetsLog } from './sheets.js';
+import { createTourService } from './tour-service.js';
+import { createGuestFlow } from './guest-flow.js';
+import { createApp, createRouter } from './app.js';
+
+const log = console;
+const env = loadEnv();
+const config = loadBusinessConfig();
+
+if (!env.dryRun) {
+  const missing = ['token', 'phoneNumberId', 'verifyToken'].filter((k) => !env.whatsapp[k]);
+  if (missing.length) throw new Error(`Missing WhatsApp settings: ${missing.join(', ')} (or set DRY_RUN=1)`);
+  if (!env.whatsapp.appSecret) log.warn('WHATSAPP_APP_SECRET is not set: webhook signatures are NOT being checked.');
+}
+
+const db = openDb(env.databasePath);
+const wa = createWhatsApp({ ...env.whatsapp, dryRun: env.dryRun, log });
+const payments = createPayments(env.payments, { publicBaseUrl: env.publicBaseUrl });
+const sheets = createSheetsLog(env.sheets, { log });
+const service = createTourService({ db, wa, payments, sheets, config, log });
+const guestFlow = createGuestFlow({ db, wa, config, service, log });
+const handleInbound = createRouter({ db, config, service, guestFlow, log });
+const app = createApp({ env, db, config, service, payments, handleInbound, log });
+
+const server = app.listen(env.port, () => {
+  log.info(`Tour bot listening on :${env.port} (${config.operators.length} operators, ${config.tours.length} tours, ` +
+    `dispatch=${config.settings.dispatch.mode}, payments=${payments.name}${env.dryRun ? ', DRY RUN' : ''}${sheets.enabled ? ', sheet log on' : ''})`);
+});
+
+let ticking = false;
+const timer = setInterval(async () => {
+  if (ticking) return;
+  ticking = true;
+  try {
+    await service.tick();
+  } catch (err) {
+    log.error(`[tick] ${err.stack ?? err.message}`);
+  } finally {
+    ticking = false;
+  }
+}, 30_000);
+
+for (const sig of ['SIGINT', 'SIGTERM']) {
+  process.on(sig, () => {
+    clearInterval(timer);
+    server.close(() => {
+      db.close();
+      process.exit(0);
+    });
+  });
+}
