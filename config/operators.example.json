@@ -6,7 +6,10 @@
     "lang": "es",
     "priority": 1,
     "active": true,
-    "tours": ["surf-lesson", "boat-snorkel"]
+    "tours": [
+      "surf-lesson",
+      "boat-snorkel"
+    ]
   },
   {
     "id": "op-b",
@@ -15,7 +18,10 @@
     "lang": "es",
     "priority": 2,
     "active": true,
-    "tours": ["surf-lesson", "horseback"]
+    "tours": [
+      "surf-lesson",
+      "horseback"
+    ]
   },
   {
     "id": "op-c",
@@ -24,8 +30,13 @@
     "lang": "en",
     "priority": 3,
     "active": true,
-    "tours": ["fishing", "boat-snorkel"],
-    "operatorPrices": { "fishing": 100 }
+    "tours": [
+      "fishing",
+      "boat-snorkel"
+    ],
+    "operatorPrices": {
+      "fishing": 50000
+    }
   },
   {
     "id": "op-d",
@@ -34,6 +45,11 @@
     "lang": "es",
     "priority": 4,
     "active": true,
-    "tours": ["surf-lesson", "fishing", "horseback", "boat-snorkel"]
+    "tours": [
+      "surf-lesson",
+      "fishing",
+      "horseback",
+      "boat-snorkel"
+    ]
   }
 ]

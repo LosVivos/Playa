@@ -21,7 +21,7 @@ const clock = () => now;
 const db = openDb(':memory:');
 const wa = createWhatsApp({ dryRun: true, log: quiet });
 const payments = createManualPayments({ publicBaseUrl: 'https://tours.example.com' });
-payments.createLink = async ({ request }) => ({ id: `cs_${request.ref}`, url: `https://checkout.stripe.com/c/pay/cs_${request.ref}` });
+payments.createLink = async ({ request }) => ({ id: `cs_${request.ref}`, url: `https://checkout.onvopay.com/pay/cs_${request.ref}` });
 const sheets = { enabled: true, append: async (row) => sheetRows.push(row) };
 const sheetRows = [];
 const service = createTourService({ db, wa, payments, sheets, config, clock, log: quiet });

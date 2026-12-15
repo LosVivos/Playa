@@ -126,13 +126,22 @@ function fill(template, vars) {
   return template.replace(/\{(\w+)\}/g, (m, k) => (vars[k] == null ? m : String(vars[k])));
 }
 
-// "$90" reads naturally to both English and Spanish speakers in the region, so one format for both.
+// "₡62,000" / "$120": one format that reads naturally in English and Spanish.
 export function formatMoney(cents, currency, _lang = 'en') {
   return new Intl.NumberFormat('en-US', {
     style: 'currency',
     currency: currency.toUpperCase(),
+    currencyDisplay: 'narrowSymbol',
     minimumFractionDigits: cents % 100 === 0 ? 0 : 2,
   }).format(cents / 100);
+}
+
+/** Guest-facing price: "₡62,000 (≈ $124)" when charging colones and `usdRate` is set. */
+export function formatPrice(cents, settings) {
+  const main = formatMoney(cents, settings.currency);
+  if (settings.currency !== 'crc' || !settings.usdRate) return main;
+  const usd = Math.round(cents / 100 / settings.usdRate);
+  return `${main} (≈ $${usd.toLocaleString('en-US')})`;
 }
 
 /** "Thu 18 Dec" / "jue 18 dic" from an ISO date (YYYY-MM-DD). */

@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { t, ownerText, formatMoney, formatDate, tourName } from './messages.js';
+import { t, ownerText, formatMoney, formatPrice, formatDate, tourName } from './messages.js';
 import { SHEET_HEADER } from './sheets.js';
 
 const MIN = 60_000;
@@ -28,7 +28,9 @@ export const STATUS = {
  */
 export function createTourService({ db, wa, payments, sheets, config, clock = Date.now, log = console }) {
   const s = config.settings;
-  const paymentWindowMs = Math.min(Math.max(s.paymentWindowMinutes, 30), 24 * 60) * MIN;
+  const paymentWindowMs = Math.min(Math.max(s.paymentWindowMinutes, 15), 24 * 60) * MIN;
+  const POLL_EVERY_MS = 2 * MIN;
+  const lastPolled = new Map();
 
   // ---------- helpers ----------
 
@@ -51,7 +53,7 @@ export function createTourService({ db, wa, payments, sheets, config, clock = Da
       timePart: r.time ? t(lang, 'atTime', { time: r.time }) : '',
       pax: r.pax,
       peopleWord: t(lang, r.pax === 1 ? 'person' : 'people'),
-      price: formatMoney(r.amount_cents, r.currency, lang),
+      price: formatPrice(r.amount_cents, s),
       guest: r.guest_name || 'Guest',
       phone: r.guest_phone,
       operator: op?.name ?? '',
@@ -184,6 +186,8 @@ export function createTourService({ db, wa, payments, sheets, config, clock = Da
         unitAmountCents: Math.round(tour.pricePerPerson * 100),
         quantity: fresh.pax,
         currency: fresh.currency,
+        guestName: fresh.guest_name,
+        guestPhone: fresh.guest_phone,
         expiresAt,
       });
     } catch (err) {
@@ -309,7 +313,7 @@ export function createTourService({ db, wa, payments, sheets, config, clock = Da
       return true;
     },
 
-    /** Payment succeeded (Stripe webhook, poll, or marked paid by you). */
+    /** Payment succeeded (ONVO webhook, poll, or marked paid by you). */
     async handlePaid({ requestId, paymentId }) {
       const r = (requestId && db.getRequest(requestId)) || (paymentId && db.getRequestByPayment(paymentId));
       if (!r || r.status === STATUS.CONFIRMED) return r ?? null;
@@ -339,7 +343,7 @@ export function createTourService({ db, wa, payments, sheets, config, clock = Da
       return c;
     },
 
-    /** Stripe told us the checkout link expired. */
+    /** The processor told us a payment link expired. */
     async handlePaymentExpired({ requestId, paymentId }) {
       const r = (requestId && db.getRequest(requestId)) || (paymentId && db.getRequestByPayment(paymentId));
       if (r?.status === STATUS.AWAITING_PAYMENT && (!paymentId || r.payment_id === paymentId)) await this.expirePayment(r);
@@ -384,6 +388,14 @@ export function createTourService({ db, wa, payments, sheets, config, clock = Da
         }
       }
       for (const r of db.requestsPastDeadline(STATUS.SEARCHING, now)) await closeNoAvailability(r);
+      // Safety net for missed webhooks: check open payment links every couple of minutes.
+      if (payments.pollable) {
+        for (const r of db.listRequests({ status: STATUS.AWAITING_PAYMENT, limit: 500 })) {
+          if (!r.payment_id || (lastPolled.get(r.id) ?? 0) > now - POLL_EVERY_MS) continue;
+          lastPolled.set(r.id, now);
+          if (await payments.isPaid(r.payment_id).catch(() => false)) await this.handlePaid({ requestId: r.id, paymentId: r.payment_id });
+        }
+      }
       for (const r of db.requestsPastDeadline(STATUS.AWAITING_PAYMENT, now)) {
         // A webhook may have been missed: check with the processor before releasing.
         const paid = r.payment_id ? await payments.isPaid(r.payment_id).catch(() => false) : false;

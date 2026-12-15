@@ -1,4 +1,4 @@
-import { t, ownerText, formatDate, formatMoney, tourName, tourDescription, weekdayName } from './messages.js';
+import { t, ownerText, formatDate, formatPrice, tourName, tourDescription, weekdayName } from './messages.js';
 import { todayIn, parseDate, addDays, daysBetween, weekdayKey } from './dates.js';
 import { STATUS } from './tour-service.js';
 
@@ -58,7 +58,7 @@ export function createGuestFlow({ db, wa, config, service, clock = Date.now, log
           config.tours.map((x) => ({
             id: `tour:${x.id}`,
             title: tourName(x, lang),
-            description: [formatMoney(Math.round(x.pricePerPerson * 100), s.currency, lang) + (lang === 'es' ? ' p/p' : ' pp'), tourDescription(x, lang)].filter(Boolean).join(' · '),
+            description: [formatPrice(Math.round(x.pricePerPerson * 100), s) + (lang === 'es' ? ' p/p' : ' pp'), tourDescription(x, lang)].filter(Boolean).join(' · '),
           })));
       case 'date':
         return wa.sendButtons(phone, t(lang, 'askDate', { tour: tourName(tour, lang) }), [
@@ -85,7 +85,7 @@ export function createGuestFlow({ db, wa, config, service, clock = Date.now, log
           timePart: data.time ? t(lang, 'atTime', { time: data.time }) : '',
           pax,
           peopleWord: t(lang, pax === 1 ? 'person' : 'people'),
-          price: formatMoney(Math.round(tour.pricePerPerson * 100) * pax, s.currency, lang),
+          price: formatPrice(Math.round(tour.pricePerPerson * 100) * pax, s),
         }), [
           { id: 'confirm:yes', title: t(lang, 'checkAvailability') },
           { id: 'confirm:no', title: t(lang, 'cancel') },

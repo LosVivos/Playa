@@ -1,7 +1,8 @@
 {
   "businessName": "Playa Los Vivos",
-  "timezone": "America/Managua",
-  "currency": "usd",
+  "timezone": "America/Costa_Rica",
+  "currency": "crc",
+  "usdRate": 500,
   "defaultLanguage": "en",
   "ownerPhone": "15555550100",
   "ownerName": "our team",
@@ -18,7 +19,7 @@
   "largeGroupThreshold": 10,
   "shareGuestPhoneWithOperator": true,
   "notifyOwnerOnBooking": true,
-  "manualPaymentInstructions": "Pay by bank transfer to ACCOUNT DETAILS HERE, or at reception, and send us a photo of the receipt on WhatsApp.",
+  "manualPaymentInstructions": "Please pay at reception, or send us a message on WhatsApp to arrange payment.",
 
   "triggerKeywords": {
     "en": ["tour", "tours", "excursion", "excursions", "activities", "book a tour", "surf lesson", "fishing"],

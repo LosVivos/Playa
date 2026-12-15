@@ -1,6 +1,6 @@
 # Tour bot: setup guide
 
-This takes you from zero to a live bot. Steps 1–3 are done in Meta's and Stripe's
+This takes you from zero to a live bot. Steps 1–3 are done in Meta's and ONVO's
 websites; steps 4–6 need someone comfortable with a server (or ask Claude to do them).
 
 ---
@@ -55,20 +55,36 @@ Sample value: `Booked: Surf lesson Thu 18 Dec at 09:00, 2 pax, Ana. Operator B. 
 
 Approval usually takes minutes to a few hours.
 
-## 3. Payments
+## 3. Payments: ONVO Pay (card + SINPE Móvil)
 
-**Stripe** (if available in your country, see stripe.com/global):
-1. Create an account and finish activation.
-2. *Developers → API keys* → copy the **secret key** (`sk_live_…`).
-3. *Developers → Webhooks → Add endpoint*:
-   URL `https://YOUR-SERVER/webhooks/payments`, events
-   `checkout.session.completed`, `checkout.session.async_payment_succeeded`, `checkout.session.expired`.
-   Copy the **signing secret** (`whsec_…`).
+The guest gets one ONVO payment link and chooses **card** (works for foreign tourists) or
+**SINPE Móvil** (Costa Rican accounts). ONVO tells the bot when it's paid, and the bot
+confirms the operator and the guest.
 
-**No Stripe?** Set `PAYMENT_PROVIDER=manual`. Guests get a page with your payment
-instructions (`manualPaymentInstructions` in settings), and you mark a booking paid with one
-command (see "Day-to-day" below). Other processors (PayPal, a local bank gateway) can be
-added in `src/payments/index.js`.
+1. Sign up at **onvopay.com** and complete merchant approval.
+2. **Ask ONVO support to confirm that SINPE Móvil (`mobile_number`) is enabled in Checkout
+   one-time links for your account.** Their docs list it as an option but don't describe it
+   in detail. Until it's confirmed, you can set `ONVO_PAYMENT_METHODS=card`.
+3. *Dashboard → Developers → API keys*: copy the **secret key**
+   (`onvo_test_secret_key_…` while testing, `onvo_live_secret_key_…` when live).
+4. *Dashboard → Developers → Webhooks → add endpoint*:
+   URL `https://YOUR-SERVER/webhooks/payments`, event **`checkout_session.succeeded`**
+   (also add `payment_intent.succeeded`). Copy the **signing secret** (`whsec_…`).
+   Add the webhook separately for test mode and live mode.
+
+Notes:
+- **Prices are in colones** (`"currency": "crc"`), because SINPE through ONVO only works in
+  ₡. Set `usdRate` (colones per dollar) and guests also see an approximate dollar price,
+  e.g. `₡60,000 (≈ $120)`. Update `usdRate` now and then, or remove it.
+- ONVO payment links don't expire on their own. The bot expires them itself when
+  `paymentWindowMinutes` runs out and releases the operator.
+- The bot also checks open links every 2 minutes, so a missed webhook only delays the
+  confirmation; it doesn't lose the booking.
+- Test end-to-end with `onvo_test_` keys first: ONVO has test cards and test SINPE numbers.
+
+**Cash at reception?** For a booking you handle yourself, start it with the admin API and
+mark it paid (see "Day-to-day" below). `PAYMENT_PROVIDER=manual` switches the whole bot to
+"pay us directly" instructions (`manualPaymentInstructions`) if you ever need it.
 
 ## 4. Fill in your config
 
@@ -79,13 +95,13 @@ cp config/operators.example.json config/operators.json
 cp .env.example .env
 ```
 
-- `settings.json`: **timezone** (e.g. `America/Managua`, `America/Costa_Rica`, `America/El_Salvador`),
-  currency, your own number as `ownerPhone` (country code, digits only), timeouts.
-- `tours.json`: up to 10 tours: guest price, what each operator gets, departure times,
-  group size limits, optional days of the week.
+- `settings.json`: timezone (`America/Costa_Rica`), `usdRate`, your own number as
+  `ownerPhone` (with country code, digits only, e.g. `50688887777`), timeouts.
+- `tours.json`: up to 10 tours: guest price and what each operator gets **in colones**,
+  departure times, group size limits, optional days of the week.
 - `operators.json`: your 4 operators: WhatsApp number, language, which tours they do,
   priority (used in `sequential` mode), and optional per-operator prices.
-- `.env`: the secrets from steps 1 and 3.
+- `.env`: the secrets from steps 1 and 3 (WhatsApp and ONVO).
 
 Key choices in `settings.json`:
 
@@ -94,7 +110,8 @@ Key choices in `settings.json`:
 | `dispatch.mode` | `broadcast`: ask everyone at once, first yes wins (fastest). `sequential`: ask in priority order, one at a time. |
 | `dispatch.operatorTimeoutMinutes` | Sequential mode: how long each operator gets before the next is asked. |
 | `dispatch.requestTimeoutMinutes` | After this, the guest is told nothing is available and you get an alert. |
-| `paymentWindowMinutes` | How long the guest has to pay before the operator is released (30–1440). |
+| `paymentWindowMinutes` | How long the guest has to pay before the operator is released (15–1440). |
+| `usdRate` | Colones per US dollar, to show tourists an approximate dollar price. |
 | `largeGroupThreshold` | Groups this size or bigger go to you instead of the operators. |
 | `shareGuestPhoneWithOperator` | Include the guest's WhatsApp number in the operator's confirmation. |
 | `triggerKeywords` | Words that start the tour menu. Anything else is left for you to answer. |

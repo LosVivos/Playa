@@ -53,7 +53,7 @@ export function createApp({ env, db, config, service, payments, handleInbound, l
     res.sendStatus(200);
   });
 
-  // --- Payment webhook (Stripe) ---
+  // --- Payment webhook (ONVO) ---
   app.post('/webhooks/payments', express.raw({ type: '*/*', limit: '1mb' }), async (req, res) => {
     let events;
     try {
@@ -70,7 +70,7 @@ export function createApp({ env, db, config, service, payments, handleInbound, l
       }
     } catch (err) {
       log.error?.(`[payments] webhook handling failed: ${err.stack ?? err.message}`);
-      return res.sendStatus(500); // let Stripe retry
+      return res.sendStatus(500); // let the processor retry
     }
     res.sendStatus(200);
   });

@@ -4,7 +4,8 @@ import path from 'node:path';
 const DEFAULT_SETTINGS = {
   businessName: 'Playa Los Vivos',
   timezone: 'UTC',
-  currency: 'usd',
+  currency: 'crc',
+  usdRate: null,
   defaultLanguage: 'en',
   ownerPhone: '',
   ownerName: 'our team',
@@ -110,9 +111,10 @@ export function loadEnv(env = process.env) {
       apiVersion: env.WHATSAPP_API_VERSION ?? 'v23.0',
     },
     payments: {
-      provider: env.PAYMENT_PROVIDER ?? 'stripe',
-      stripeSecretKey: env.STRIPE_SECRET_KEY ?? '',
-      stripeWebhookSecret: env.STRIPE_WEBHOOK_SECRET ?? '',
+      provider: env.PAYMENT_PROVIDER ?? 'onvo',
+      onvoSecretKey: env.ONVO_SECRET_KEY ?? '',
+      onvoWebhookSecret: env.ONVO_WEBHOOK_SECRET ?? '',
+      onvoPaymentMethods: (env.ONVO_PAYMENT_METHODS ?? 'card,mobile_number').split(',').map((x) => x.trim()).filter(Boolean),
     },
     sheets: {
       sheetId: env.GOOGLE_SHEET_ID ?? '',

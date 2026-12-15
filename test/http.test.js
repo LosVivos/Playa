@@ -70,5 +70,5 @@ test('admin API: auth, create, mark paid, manual pay page', async () => {
 
   const pay = await fetch(`${base}/pay/${r.ref}`);
   assert.equal(pay.status, 200);
-  assert.match(await pay.text(), /\$240/);
+  assert.match(await pay.text(), /₡120,000/);
 });

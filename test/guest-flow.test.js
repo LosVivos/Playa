@@ -19,7 +19,7 @@ test('typed answers work as well as buttons', async () => {
   const askPax = h.drain(GUEST).at(-1);
   assert.match(h.textOf(askPax), /How many people/);
   await h.send(GUEST, { text: 'we are 3' });
-  assert.match(h.textOf(h.drain(GUEST).at(-1)), /Sport fishing trip[\s\S]*Sun 20 Dec at 06:00[\s\S]*3 people[\s\S]*\$360/);
+  assert.match(h.textOf(h.drain(GUEST).at(-1)), /Sport fishing trip[\s\S]*Sun 20 Dec at 06:00[\s\S]*3 people[\s\S]*₡180,000 \(≈ \$360\)/);
 });
 
 test('dates: past, too far, wrong weekday and same-day cutoff', async () => {

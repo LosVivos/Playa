@@ -10,7 +10,7 @@ test('happy path (broadcast): first yes wins, payment confirms everyone', async 
   const steps = h.drain(GUEST);
   assert.equal(steps[0].interactive.type, 'list', 'tour menu');
   assert.equal(steps.at(-1).interactive.type, 'button');
-  assert.match(h.textOf(steps.at(-1)), /Surf lesson[\s\S]*Wed 16 Dec at 09:00[\s\S]*2 people[\s\S]*\$120 total/);
+  assert.match(h.textOf(steps.at(-1)), /Surf lesson[\s\S]*Wed 16 Dec at 09:00[\s\S]*2 people[\s\S]*₡60,000 \(≈ \$120\) total/);
 
   await h.send(GUEST, { replyId: 'confirm:yes' });
   assert.match(h.textOf(h.drain(GUEST)[0]), /checking with our guides/);
@@ -30,10 +30,12 @@ test('happy path (broadcast): first yes wins, payment confirms everyone', async 
 
   const pay = h.drain(GUEST);
   assert.equal(pay.length, 1);
-  assert.match(h.textOf(pay[0]), /available for 2[\s\S]*\$120[\s\S]*https:\/\/pay\.example\/cs_1[\s\S]*60 minutes/);
+  assert.match(h.textOf(pay[0]), /available for 2[\s\S]*pay ₡60,000 \(≈ \$120\) here[\s\S]*https:\/\/pay\.example\/cs_1[\s\S]*60 minutes/);
   assert.match(h.textOf(h.drain(OP.B)[0]), /cliente está pagando/);
   assert.equal(h.payments.links[0].quantity, 2);
-  assert.equal(h.payments.links[0].unitAmountCents, 6000);
+  assert.equal(h.payments.links[0].unitAmountCents, 3_000_000);
+  assert.equal(h.payments.links[0].currency, 'crc');
+  assert.equal(h.payments.links[0].guestPhone, GUEST);
 
   // A answers yes too late
   await h.send(OP.A, { replyId: yesA });
@@ -47,14 +49,14 @@ test('happy path (broadcast): first yes wins, payment confirms everyone', async 
   const opMsg = h.textOf(h.drain(OP.B)[0]);
   assert.match(opMsg, new RegExp(`CONFIRMADO ✅ Ref ${r.ref}`));
   assert.match(opMsg, /WhatsApp del cliente: \+50588881234/);
-  assert.match(opMsg, /Tu tarifa: (US)?\$\s?90/);
+  assert.match(opMsg, /Tu tarifa: ₡45,000$/);
   assert.match(h.textOf(h.drain(GUEST)[0]), /You're booked! ✅[\s\S]*Guide: Operator B/);
   assert.match(h.textOf(h.drain(OWNER)[0]), /^Booked: Surf lesson/);
 
   assert.equal(h.db.getRequest(r.id).status, 'confirmed');
   assert.equal(h.rows.length, 1);
   assert.deepEqual(h.rows[0].slice(3, 8), ['confirmed', 'Surf lesson', '2026-12-16', '09:00', 2]);
-  assert.deepEqual(h.rows[0].slice(11, 14), ['120.00', '90.00', '30.00']);
+  assert.deepEqual(h.rows[0].slice(11, 15), ['60000.00', '45000.00', '15000.00', 'CRC']);
 
   // a second "paid" webhook is harmless
   await h.service.handlePaid({ requestId: r.id, paymentId: 'cs_1' });
@@ -139,7 +141,7 @@ test('unpaid link expires: guest told, operator released', async () => {
   // guest pays at the last second anyway → you get an alert
   await h.service.handlePaid({ requestId: r.id, paymentId: 'cs_1' });
   assert.equal(h.db.getRequest(r.id).status, 'needs_attention');
-  assert.match(h.textOf(h.drain(OWNER)[0]), /ACTION NEEDED: Ana .* paid \$120/);
+  assert.match(h.textOf(h.drain(OWNER)[0]), /ACTION NEEDED: Ana .* paid ₡60,000/);
 });
 
 test('missed payment webhook is caught by the deadline check', async () => {

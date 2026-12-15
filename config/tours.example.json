@@ -1,42 +1,85 @@
 [
   {
     "id": "surf-lesson",
-    "name": { "en": "Surf lesson", "es": "Clase de surf" },
-    "description": { "en": "2 hours, board included", "es": "2 horas, tabla incluida" },
-    "pricePerPerson": 60,
-    "operatorPricePerPerson": 45,
-    "times": ["07:00", "09:00", "15:00"],
+    "name": {
+      "en": "Surf lesson",
+      "es": "Clase de surf"
+    },
+    "description": {
+      "en": "2 hours, board included",
+      "es": "2 horas, tabla incluida"
+    },
+    "pricePerPerson": 30000,
+    "operatorPricePerPerson": 22500,
+    "times": [
+      "07:00",
+      "09:00",
+      "15:00"
+    ],
     "minPax": 1,
     "maxPax": 6
   },
   {
     "id": "fishing",
-    "name": { "en": "Sport fishing trip", "es": "Pesca deportiva" },
-    "description": { "en": "Half day, boat + gear", "es": "Medio día, lancha y equipo" },
-    "pricePerPerson": 120,
-    "operatorPricePerPerson": 95,
-    "times": ["06:00"],
+    "name": {
+      "en": "Sport fishing trip",
+      "es": "Pesca deportiva"
+    },
+    "description": {
+      "en": "Half day, boat + gear",
+      "es": "Medio día, lancha y equipo"
+    },
+    "pricePerPerson": 60000,
+    "operatorPricePerPerson": 47500,
+    "times": [
+      "06:00"
+    ],
     "minPax": 2,
     "maxPax": 5
   },
   {
     "id": "horseback",
-    "name": { "en": "Horseback ride", "es": "Cabalgata" },
-    "description": { "en": "Beach & hills, 2.5 hours", "es": "Playa y cerros, 2.5 horas" },
-    "pricePerPerson": 55,
-    "operatorPricePerPerson": 40,
-    "times": ["08:00", "16:00"],
+    "name": {
+      "en": "Horseback ride",
+      "es": "Cabalgata"
+    },
+    "description": {
+      "en": "Beach & hills, 2.5 hours",
+      "es": "Playa y cerros, 2.5 horas"
+    },
+    "pricePerPerson": 27500,
+    "operatorPricePerPerson": 20000,
+    "times": [
+      "08:00",
+      "16:00"
+    ],
     "minPax": 1,
     "maxPax": 8,
-    "days": ["mon", "tue", "wed", "thu", "fri", "sat"]
+    "days": [
+      "mon",
+      "tue",
+      "wed",
+      "thu",
+      "fri",
+      "sat"
+    ]
   },
   {
     "id": "boat-snorkel",
-    "name": { "en": "Boat & snorkel tour", "es": "Tour en lancha y snorkel" },
-    "description": { "en": "Coves, snorkeling, drinks", "es": "Caletas, snorkel, bebidas" },
-    "pricePerPerson": 85,
-    "operatorPricePerPerson": 65,
-    "times": ["09:00", "13:00"],
+    "name": {
+      "en": "Boat & snorkel tour",
+      "es": "Tour en lancha y snorkel"
+    },
+    "description": {
+      "en": "Coves, snorkeling, drinks",
+      "es": "Caletas, snorkel, bebidas"
+    },
+    "pricePerPerson": 42500,
+    "operatorPricePerPerson": 32500,
+    "times": [
+      "09:00",
+      "13:00"
+    ],
     "minPax": 2,
     "maxPax": 10
   }
