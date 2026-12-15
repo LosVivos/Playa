@@ -1,0 +1,26 @@
+{
+  "name": "playa",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Custom applications and tools for Playa Los Vivos Resort: WhatsApp tour booking automation",
+  "type": "module",
+  "main": "src/index.js",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "start": "node --disable-warning=ExperimentalWarning src/index.js",
+    "test": "node --disable-warning=ExperimentalWarning --test test/",
+    "simulate": "node --disable-warning=ExperimentalWarning scripts/simulate.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/LosVivos/Playa.git"
+  },
+  "license": "UNLICENSED",
+  "dependencies": {
+    "express": "^4.22.3",
+    "google-auth-library": "^11.4.1",
+    "stripe": "^23.3.0"
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "businessName": "Playa Los Vivos",
+  "timezone": "America/Managua",
+  "currency": "usd",
+  "defaultLanguage": "en",
+  "ownerPhone": "15555550100",
+  "ownerName": "our team",
+
+  "dispatch": {
+    "mode": "broadcast",
+    "operatorTimeoutMinutes": 20,
+    "requestTimeoutMinutes": 45
+  },
+  "paymentWindowMinutes": 60,
+  "maxDaysAhead": 120,
+  "conversationTimeoutMinutes": 120,
+  "largeGroupThreshold": 10,
+  "shareGuestPhoneWithOperator": true,
+  "notifyOwnerOnBooking": true,
+
+  "triggerKeywords": {
+    "en": ["tour", "tours", "excursion", "excursions", "activities", "book a tour", "surf lesson", "fishing"],
+    "es": ["excursión", "excursion", "excursiones", "paseo", "paseos", "actividades", "clase de surf", "pesca"]
+  },
+
+  "templates": {
+    "availabilityRequest": "tour_availability_request",
+    "ownerAlert": "owner_alert"
+  },
+  "templateLanguages": { "en": "en", "es": "es" }
+}

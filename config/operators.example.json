@@ -1,0 +1,39 @@
+[
+  {
+    "id": "op-a",
+    "name": "Operator A",
+    "phone": "15555550101",
+    "lang": "es",
+    "priority": 1,
+    "active": true,
+    "tours": ["surf-lesson", "boat-snorkel"]
+  },
+  {
+    "id": "op-b",
+    "name": "Operator B",
+    "phone": "15555550102",
+    "lang": "es",
+    "priority": 2,
+    "active": true,
+    "tours": ["surf-lesson", "horseback"]
+  },
+  {
+    "id": "op-c",
+    "name": "Operator C",
+    "phone": "15555550103",
+    "lang": "en",
+    "priority": 3,
+    "active": true,
+    "tours": ["fishing", "boat-snorkel"],
+    "operatorPrices": { "fishing": 100 }
+  },
+  {
+    "id": "op-d",
+    "name": "Operator D",
+    "phone": "15555550104",
+    "lang": "es",
+    "priority": 4,
+    "active": true,
+    "tours": ["surf-lesson", "fishing", "horseback", "boat-snorkel"]
+  }
+]

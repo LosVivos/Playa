@@ -1,0 +1,8 @@
+node_modules/
+data/
+.env
+config/settings.json
+config/tours.json
+config/operators.json
+*.db
+*.db-*
